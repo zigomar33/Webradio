@@ -1,6 +1,6 @@
 # Webradio
 
-Webapp d'écoute de webradios : recherche (Radio Browser), favoris, contournement des pubs, minuterie, titre en cours, reconnexion, ajout manuel.
+Webapp d'écoute de webradios : recherche (Radio Browser), favoris, contournement des pubs, minuterie, titre en cours, reconnexion, ajout manuel, titres aimés, historique, mode voiture, AirPlay/Cast.
 
 ## Installation
 

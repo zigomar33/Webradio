@@ -69,11 +69,25 @@ details[open] summary::after{content:" ▾"}
 .row label{display:flex;flex-direction:column;flex:1;gap:4px;font-size:.8rem;color:var(--mut)}
 .row select{background:var(--soft);border:0;color:var(--txt)}
 #vol{flex:1;width:100%;accent-color:var(--acc);border:0;background:none;padding:0}
+.row button{background:var(--soft);border:0}
+#love{flex:none;border:0;background:none;font-size:1.6rem;color:var(--acc);padding:0 4px}
+li a{font-size:1.2rem;text-decoration:none;padding:8px}
+li div.info b{white-space:normal}
+#car{position:fixed;inset:0;z-index:10;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 30px;text-align:center}
+#car h2{font-size:2rem;margin:12px 0 4px}
+#carSong{color:var(--mut);margin:0 0 14px;min-height:1.4em}
+#car .ctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
+#car .ctl button{height:96px;font-size:2rem;border-radius:22px}
+#carPlay{background:var(--acc);border:0;color:#fff}
+#carPub{width:100%;min-height:72px;margin:10px 0;font-size:1.4rem;font-weight:700;border-radius:22px}
+#carList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#carList button{min-height:80px;font-size:1.2rem;font-weight:600;border-radius:18px}
+#carList .on{border:3px solid var(--acc)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Mes webradios</h1><button id="maj" type="button" title="Vérifie et répare les adresses" aria-label="Mettre à jour les adresses">🔄</button></div>
+  <div class="top"><h1>Mes webradios</h1><span><button id="carOpen" type="button" title="Mode voiture" aria-label="Mode voiture">🚗</button> <button id="maj" type="button" title="Vérifie et répare les adresses" aria-label="Mettre à jour les adresses">🔄</button></span></div>
   <form id="search">
     <input id="q" type="search" placeholder="Nom de la radio…">
     <input id="tag" type="search" placeholder="Genre (jazz, rock, news…)">
@@ -89,22 +103,34 @@ details[open] summary::after{content:" ▾"}
     <button id="tabSel" type="button">Sélection</button>
     <button id="tabRes" type="button">Résultats</button>
     <button id="tabFav" type="button">★ Favoris</button>
+    <button id="tabLike" type="button">♥ Titres</button>
+    <button id="tabHist" type="button">Historique</button>
   </div>
 </header>
 <main><form id="add" hidden novalidate>
   <input id="addName" placeholder="Nom de la radio">
   <input id="addUrl" type="url" placeholder="https://adresse-du-flux">
   <button>Ajouter aux favoris</button>
-</form><p id="msg"></p><ul id="list"></ul></main>
+</form><div class="row"><button id="sort" type="button" hidden></button><button id="clear" type="button" hidden>Effacer l’historique</button></div><p id="msg"></p><ul id="list"></ul></main>
+
+<div id="car" hidden>
+  <button id="carClose" type="button">✕ Quitter</button>
+  <h2 id="carName"></h2><p id="carSong"></p>
+  <div class="ctl"><button id="carPrev" type="button" aria-label="Précédente">⏮</button><button id="carPlay" type="button" aria-label="Lecture ou pause">▶</button><button id="carNext" type="button" aria-label="Suivante">⏭</button></div>
+  <button id="carPub" type="button">🚫 Pub !</button>
+  <div id="carList"></div>
+</div>
 
 <div id="player"><div>
   <div class="main">
     <div class="title"><b id="now">Choisis une radio</b><div id="song"></div><div id="status"></div><div id="left"></div></div>
+    <button id="love" type="button" title="Garder ce titre" aria-label="Garder ce titre" disabled>♡</button>
     <button id="pub" type="button">🚫 Pub !</button>
     <button id="toggle" type="button" aria-label="Lecture ou pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
   </div>
   <details>
   <summary>Volume et réglages</summary>
+  <div class="row"><button id="prev" type="button">⏮ Précédente</button><button id="next" type="button">Suivante ⏭</button><button id="cast" type="button">📡 Enceinte</button></div>
   <div class="row">🔈 <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"> 🔊</div>
   <div class="row">
     <label>Minuterie de sommeil <select id="sleep">
@@ -381,6 +407,7 @@ if (refuge && fixes[refuge.stationuuid]) refuge.url_resolved = fixes[refuge.stat
 new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetHeight + 16 + 'px').observe($('player'));
 </script>
 <script src="extras.js"></script>
+<script src="more.js"></script>
 <script>
 // libère la place prise par les anciens enregistrements
 try { indexedDB.deleteDatabase('webradio'); } catch {}
