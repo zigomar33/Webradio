@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes webradios</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#d9480f">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--txt:#1c1c1e;--mut:#6b6b70;--acc:#d9480f;--line:#e2e2e6}
+@media (prefers-color-scheme:dark){:root{--bg:#121214;--card:#1d1d21;--txt:#f2f2f4;--mut:#a0a0a8;--acc:#ff7a3d;--line:#303036}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:370px}
+main,header{max-width:900px;margin:auto;padding:12px}
+h1{margin:4px 0 12px;font-size:1.4rem}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+button{cursor:pointer}
+form{display:flex;gap:8px;flex-wrap:wrap}
+#q{flex:1 1 220px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.on{border-color:var(--acc);color:var(--acc)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+li img,.ph{width:44px;height:44px;border-radius:8px;object-fit:contain;flex:none;background:var(--bg)}
+.info{flex:1;min-width:0;cursor:pointer;background:none;border:0;text-align:left;padding:0}
+.info b,.info small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.info small{color:var(--mut)}
+#player{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px}
+#player>div{max-width:900px;margin:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+#status{color:var(--mut);font-size:.9rem}
+#pub{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1>📻 Mes webradios</h1>
+  <form id="search">
+    <input id="q" type="search" placeholder="Nom de la radio…">
+    <input id="tag" type="search" placeholder="Genre (jazz, rock, news…)">
+    <select id="country">
+      <option value="FR">France</option><option value="">Monde entier</option>
+      <option value="BE">Belgique</option><option value="CH">Suisse</option>
+      <option value="CA">Canada</option><option value="GB">Royaume-Uni</option>
+      <option value="US">États-Unis</option>
+    </select>
+    <button>Rechercher</button>
+  </form>
+  <div class="tabs">
+    <button id="tabSel" type="button">Sélection</button>
+    <button id="tabRes" type="button">Résultats</button>
+    <button id="tabFav" type="button">★ Favoris</button>
+    <button id="tabRec" type="button">⏺ Enregistrés</button>
+    <button id="maj" type="button" title="Vérifie et répare les adresses">🔄 Mettre à jour</button>
+  </div>
+</header>
+<main><p id="msg"></p><ul id="list"></ul></main>
+
+<div id="player"><div>
+  <b id="now">Choisis une radio</b>
+  <div id="status"></div>
+  <div class="row">
+    <button id="toggle" type="button">⏯</button>
+    <button id="pub" type="button">🚫 Pub !</button>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+  </div>
+  <div class="row">
+    <button id="rec" type="button">⏺ Enregistrer</button>
+    <select id="recTime" aria-label="Durée"><option value="15">15 min</option><option value="30">30 min</option><option value="60" selected>1 h</option></select>
+    <span id="recState"></span>
+  </div>
+  <div id="replay" hidden>
+    <div class="row"><span id="pos"></span></div>
+    <div class="row">
+      <button id="back" type="button">−10 s</button><button id="rPlay" type="button">⏯</button><button id="fwd" type="button">+30 s</button>
+      <button id="cut" type="button">Début de pub</button><button id="uncut" type="button" title="Annuler la dernière marque">↶</button><button id="rClose" type="button">✕</button>
+    </div>
+  </div>
+  <div class="row">
+    <label>Retour après <select id="delay">
+      <option value="60">1 min</option><option value="120" selected>2 min</option>
+      <option value="180">3 min</option><option value="300">5 min</option></select></label>
+    <label>Pub de démarrage <select id="preroll">
+      <option value="0">ne rien faire</option><option value="15">masquer 15 s</option>
+      <option value="30">masquer 30 s</option></select></label>
+  </div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const SERVERS = ['de1','de2','fi1','at1','nl1'].map(s => `https://${s}.api.radio-browser.info`);
+const store = {
+  get(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } },
+  set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)) } catch {} }
+};
+const R = 'https://icecast.radiofrance.fr/', SOMA = 'https://ice2.somafm.com/';
+const st = (name, url, tags) => ({stationuuid:'p-' + name, name, url_resolved:url, tags, favicon:'', hls:0});
+const fr = (name, id, tags) => st(name, `${R}${id}-midfi.mp3?id=radiofrance`, tags);
+const PRESETS = [
+  fr('FIP','fip','éclectique'), fr('FIP Jazz','fipjazz','jazz'), fr('FIP Rock','fiprock','rock'),
+  fr('FIP Groove','fipgroove','groove'), fr('FIP Reggae','fipreggae','reggae'), fr('FIP Metal','fipmetal','metal'),
+  fr('France Inter','franceinter','généraliste'), fr('franceinfo','franceinfo','info'),
+  fr('France Culture','franceculture','culture'), fr('France Musique','francemusique','classique'),
+  fr('Mouv\'','mouv','hip-hop'),
+  st('Radio Meuh','https://radiomeuh.ice.infomaniak.ch/radiomeuh-128.mp3','éclectique'),
+  st('Radio Paradise','https://stream.radioparadise.com/aac-320','rock, éclectique'),
+  st('SomaFM Groove Salad', SOMA + 'groovesalad-128-mp3','ambient, chill'),
+  st('SomaFM Drone Zone', SOMA + 'dronezone-128-mp3','ambient'),
+  st('TSF Jazz','https://tsfjazz.ice.infomaniak.ch/tsfjazz-high','jazz'),
+  st('OÜI FM','https://ouifm.ice.infomaniak.ch/ouifm-high.mp3','rock'),
+  st('Europe 1','https://europe1.lmn.fm/europe1.mp3','généraliste'),
+  st('RFM','https://stream.rfm.fr/rfm.mp3','pop'),
+  st('NRJ','https://cdn.nrjaudio.fm/audio1/fr/30001/mp3_128.mp3','hits'),
+  st('Nostalgie','https://streaming.nrjaudio.fm/oug7girb92oc','années 60-80'),
+  st('Skyrock','https://icecast.skyrock.net/s/natio_mp3_128k','rap, R&B')
+];
+let favs = store.get('favs', []), refuge = store.get('refuge', PRESETS[0]);
+let results = [], view = favs.length ? 'fav' : 'sel';
+let main = null;     // radio écoutée : {station, audio, hls}
+let cover = null;    // radio refuge pendant une pub
+let pending = null;  // radio en chargement, muette
+let timer = null;
+
+async function api(path){
+  for (const base of SERVERS) {
+    try {
+      const r = await fetch(base + path, {signal: AbortSignal.timeout(6000)});
+      if (r.ok) return await r.json();
+    } catch {}
+  }
+  throw new Error('annuaire injoignable');
+}
+
+async function search(e){
+  e?.preventDefault();
+  view = 'res'; $('msg').textContent = 'Recherche…'; $('list').replaceChildren();
+  const p = new URLSearchParams({hidebroken:true, is_https:true, order:'clickcount', reverse:true, limit:80});
+  if ($('q').value.trim()) p.set('name', $('q').value.trim());
+  if ($('tag').value.trim()) p.set('tag', $('tag').value.trim().toLowerCase());
+  if ($('country').value) p.set('countrycode', $('country').value);
+  try { results = await api('/json/stations/search?' + p); view = 'res'; render(); }
+  catch { $('msg').textContent = 'Annuaire injoignable, réessaie dans un instant.'; }
+}
+
+const slim = s => ({stationuuid:s.stationuuid, name:s.name, url_resolved:s.url_resolved,
+  favicon:s.favicon, tags:s.tags, codec:s.codec, bitrate:s.bitrate, hls:s.hls});
+
+function el(tag, props = {}, ...kids){
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...kids); return n;
+}
+
+function render(){
+  $('tabSel').classList.toggle('on', view === 'sel');
+  $('tabRec').classList.toggle('on', view === 'rec');
+  $('tabRes').classList.toggle('on', view === 'res');
+  $('tabFav').classList.toggle('on', view === 'fav');
+  if (view === 'rec') return renderRec();
+  const items = {sel:PRESETS, fav:favs, res:results}[view];
+  $('msg').textContent = items.length ? '' : (view === 'fav' ? 'Aucun favori : touche ☆ à côté d’une radio.' : 'Aucune radio trouvée.');
+  $('list').replaceChildren(...items.map(s => {
+    let logo = el('span', {className:'ph'});
+    if (s.favicon?.startsWith('https://')) {
+      logo = el('img', {src:s.favicon, alt:'', loading:'lazy'});
+      logo.onerror = () => logo.replaceWith(el('span', {className:'ph'}));
+    }
+    const info = el('button', {className:'info', type:'button', onclick:() => play(s)},
+      el('b', {textContent:s.name}),
+      el('small', {textContent:[s.tags?.split(',').slice(0,3).join(', '), s.codec, s.bitrate ? s.bitrate + ' kb/s' : ''].filter(Boolean).join(' · ')}));
+    const isFav = favs.some(f => f.stationuuid === s.stationuuid);
+    const isRef = refuge?.stationuuid === s.stationuuid;
+    const star = el('button', {type:'button', textContent:isFav ? '★' : '☆', title:'Favori', onclick:() => {
+      favs = isFav ? favs.filter(f => f.stationuuid !== s.stationuuid) : [...favs, slim(s)];
+      store.set('favs', favs); render();
+    }});
+    const shield = el('button', {type:'button', textContent:'🛟', title:'Radio refuge pendant les pubs',
+      className:isRef ? 'on' : '', onclick:() => {
+        refuge = isRef ? null : slim(s); store.set('refuge', refuge); render();
+      }});
+    return el('li', {}, logo, info, shield, star);
+  }));
+}
+
+function open(station, muted){
+  const audio = new Audio();
+  audio.muted = muted; audio.volume = $('vol').value;
+  const p = {station, audio, hls:null};
+  const url = station.url_resolved;
+  if (station.hls && !audio.canPlayType('application/vnd.apple.mpegurl') && window.Hls?.isSupported()) {
+    p.hls = new Hls(); p.hls.loadSource(url); p.hls.attachMedia(audio);
+  } else audio.src = url;
+  audio.play().catch(() => {});
+  audio.onerror = () => { $('status').textContent = `Flux illisible : ${station.name}`; };
+  return p;
+}
+
+function close(p){
+  if (!p) return;
+  p.audio.onerror = null; p.audio.pause(); p.hls?.destroy();
+  p.audio.removeAttribute('src'); p.audio.load();
+}
+
+function stopTimers(){ clearTimeout(timer); timer = null; }
+
+function show(station){
+  $('now').textContent = station.name;
+  if ('mediaSession' in navigator)
+    navigator.mediaSession.metadata = new MediaMetadata({title:station.name, artist:'Webradio'});
+}
+
+function play(station){
+  stopTimers(); close(cover); close(pending); cover = pending = null;
+  $('pub').textContent = '🚫 Pub !';
+  if (!station.stationuuid.startsWith('p-'))
+    api('/json/url/' + station.stationuuid).catch(() => {}); // compte l'écoute dans l'annuaire
+  const wait = +$('preroll').value;
+  if (main && !main.audio.paused && wait) {
+    // on garde l'ancienne radio pendant que la nouvelle passe sa pub en silence
+    pending = open(station, true);
+    $('status').textContent = `${station.name} arrive dans ${wait} s…`;
+    timer = setTimeout(() => {
+      close(main); main = pending; pending = null;
+      main.audio.muted = false; show(station); $('status').textContent = '';
+    }, wait * 1000);
+  } else {
+    close(main); main = open(station, false); show(station);
+    $('status').textContent = 'Connexion…';
+    main.audio.onplaying = () => $('status').textContent = '';
+  }
+}
+
+function endCover(){
+  stopTimers(); close(cover); cover = null;
+  if (!main) return;
+  main.audio.muted = false; show(main.station);
+  $('status').textContent = ''; $('pub').textContent = '🚫 Pub !';
+}
+
+$('pub').onclick = () => {
+  if (cover || main?.audio.muted) return endCover();
+  if (!main || pending) return;
+  const secours = refuge || favs.find(f => f.stationuuid !== main.station.stationuuid);
+  main.audio.muted = true; // le flux continue : pas de nouvelle pub au retour
+  if (secours && secours.stationuuid !== main.station.stationuuid) {
+    cover = open(secours, false); show(secours);
+    $('status').textContent = `Pub en cours sur ${main.station.name}, retour automatique.`;
+  } else $('status').textContent = 'Son coupé, retour automatique.';
+  $('pub').textContent = '↩ Revenir';
+  timer = setTimeout(endCover, $('delay').value * 1000);
+};
+
+// adresses réparées lors d'une précédente mise à jour
+let fixes = store.get('fixes', {});
+function applyFixes(){
+  for (const s of [...PRESETS, ...favs]) {
+    const f = fixes[s.stationuuid];
+    if (f) { s.url_resolved = f.url; s.hls = 0; }
+  }
+}
+
+// vrai si le flux envoie réellement des données audio
+const works = url => new Promise(done => {
+  const a = new Audio();
+  const end = ok => { clearTimeout(t); a.onloadedmetadata = a.onerror = null; a.removeAttribute('src'); a.load(); done(ok); };
+  const t = setTimeout(end, 7000, false);
+  a.preload = 'metadata'; a.muted = true;
+  a.onloadedmetadata = () => end(true); a.onerror = () => end(false);
+  a.src = url; a.load();
+});
+
+const norm = n => n.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+async function candidates(s){
+  const p = new URLSearchParams({hidebroken:true, is_https:true, order:'clickcount', reverse:true, limit:30});
+  if (s.stationuuid.startsWith('p-')) {
+    p.set('name', s.name);
+    const found = await api('/json/stations/search?' + p);
+    return found.filter(c => !c.hls && norm(c.name) === norm(s.name));
+  }
+  const found = await api('/json/stations/byuuid?uuids=' + s.stationuuid);
+  return found.filter(c => !c.hls && c.url_resolved.startsWith('https://'));
+}
+
+async function update(){
+  $('maj').disabled = true;
+  const all = [...new Map([...PRESETS, ...favs].map(s => [s.stationuuid, s])).values()];
+  let done = 0, fixed = 0; const dead = [];
+  for (const s of all) {
+    $('msg').textContent = `Vérification ${++done}/${all.length} : ${s.name}…`;
+    if (s.hls || await works(s.url_resolved)) continue;
+    let url = null;
+    try {
+      for (const c of (await candidates(s)).slice(0, 3))
+        if (c.url_resolved !== s.url_resolved && await works(c.url_resolved)) { url = c.url_resolved; break; }
+    } catch {}
+    if (url) { fixes[s.stationuuid] = {url}; fixed++; applyFixes(); }
+    else dead.push(s.name);
+  }
+  store.set('fixes', fixes); store.set('favs', favs);
+  if (refuge) { refuge.url_resolved = fixes[refuge.stationuuid]?.url ?? refuge.url_resolved; store.set('refuge', refuge); }
+  render();
+  $('msg').textContent = `${fixed} adresse(s) réparée(s).` + (dead.length ? ` Sans solution : ${dead.join(', ')}.` : '');
+  $('maj').disabled = false;
+}
+
+function toggle(){
+  if (!main) return;
+  if (cover || pending) { stopTimers(); close(pending); pending = null; endCover(); return; }
+  if (main.audio.paused) play(main.station); // reprend le direct
+  else { main.audio.pause(); $('status').textContent = 'En pause'; }
+}
+
+$('toggle').onclick = toggle;
+$('maj').onclick = update;
+$('vol').oninput = () => [main, cover, pending].forEach(p => p && (p.audio.volume = $('vol').value));
+$('search').onsubmit = search;
+$('tabSel').onclick = () => { view = 'sel'; render(); };
+$('tabRes').onclick = () => { if (results.length) { view = 'res'; render(); } else search(); };
+$('tabFav').onclick = () => { view = 'fav'; render(); };
+for (const id of ['delay','preroll']) {
+  $(id).value = store.get(id, $(id).value);
+  $(id).onchange = () => store.set(id, $(id).value);
+}
+applyFixes();
+if (refuge && fixes[refuge.stationuuid]) refuge.url_resolved = fixes[refuge.stationuuid].url;
+</script>
+<script src="rec.js"></script>
+<script>render();</script>
+</body>
+</html>
