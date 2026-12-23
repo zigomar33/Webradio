@@ -30,7 +30,7 @@ def route(r):
         n = time.time()
         return r.fulfill(headers=CORS, content_type='application/json', body=json.dumps(
             {'steps': {'a': {'start': n - 9, 'end': n + 999, 'embedType': 'song', 'authors': 'Artiste', 'title': 'Titre'}}}))
-    if u.endswith('.mp3') or 'icecast.radiofrance' in u or 'somafm.com/g' in u:
+    if u.endswith('.mp3') or 'icecast.radiofrance' in u or 'somafm.com/g' in u or 'europe1' in u:
         return r.fulfill(headers=CORS, content_type='audio/mpeg', body=MP3.read_bytes())
     r.abort()
 
@@ -67,6 +67,9 @@ try:
         g.click('#toggle'); wait(g, 300); check('pause', js(g, '!playing() && !wanted'))
         g.click('#toggle'); check('reprise', until(g, 'playing()'))
 
+        check('pas de bouton Pub sur FIP Jazz', not g.locator('#pub').is_visible())
+        card(g, 'Europe 1').locator('.info').click()
+        check('bouton Pub sur Europe 1', until(g, "playing() && !$('pub').hidden"))
         g.click('#pub'); check('pub : radio refuge', until(g, "auxRole === 'cover' && main.audio.muted && !aux.audio.paused"))
         check('pub : bouton Revenir', g.inner_text('#pub') == 'Revenir')
         js(g, 'ad = Date.now()'); wait(g, 1500)
@@ -74,7 +77,7 @@ try:
 
         g.click('#navSet'); g.select_option('#preroll', '15'); g.click('#navRadios')
         card(g, 'FIP Rock').locator('.info').click(); wait(g, 500)
-        check('pub de démarrage masquée', js(g, "auxRole === 'pending' && aux.audio.muted && main.station.name === 'FIP Jazz'"))
+        check('pub de démarrage masquée', js(g, "auxRole === 'pending' && aux.audio.muted && main.station.name === 'Europe 1'"))
         js(g, 'pendingAt = Date.now()'); wait(g, 1500)
         check('bascule vers la nouvelle radio', js(g, "main.station.name === 'FIP Rock' && !main.audio.muted && !auxRole"))
         g.click('#navSet'); g.select_option('#preroll', '0'); g.click('#navRadios')
@@ -100,12 +103,17 @@ try:
         g.locator('#carList button', has_text='FIP Jazz').click(); wait(g, 500)
         check('choix en mode voiture', js(g, "main.station.name === 'FIP Jazz'")); g.click('#carClose')
 
-        g.click('#navRadios'); check('récentes', g.locator('#recentList button').count() >= 3)
+        g.click('#navRadios'); check('tuiles favoris et récentes', g.locator('#tiles .tile').count() >= 4 and g.locator('#tiles .mark').count() == 3)
+        check('pas de bouton Pub sans publicité', not g.locator('#pub').is_visible())
         g.locator('#chips button', has_text='Jazz').click()
         check('filtre Jazz', until(g, "$('list').textContent.includes('Résultat Jazz')"))
         g.locator('#chips button', has_text='Tout').click(); check('retour à la sélection', g.locator('#list li').count() == 22)
+        g.fill('#q', 'jazz'); check('résultats pendant la frappe', until(g, "view === 'res' && $('list').textContent.includes('Résultat Jazz')"))
+        g.fill('#q', ''); check('champ vidé : accueil', until(g, "view === 'sel'"))
+        g.click('#filter'); check('choix du pays', g.locator('#country').is_visible())
 
-        wait(g, 5500); g.click('#navSet'); check('données de la session', g.inner_text('#dataSession') != '0 Mo')
+        wait(g, 5500); g.click('#navSet'); check('données repliées', not g.locator('#dataSession').is_visible())
+        g.click('text=Données utilisées'); check('données de la session', g.inner_text('#dataSession') != '0 Mo')
         g.select_option('#theme', 'dark'); g.click('#accents [title=Bleu]'); g.select_option('#sleep', '15')
         check('minuterie affichée', 'Arrêt dans' in g.inner_text('#left'))
         js(g, 'sleepAt = Date.now()'); wait(g, 1500); check('arrêt par la minuterie', js(g, '!playing() && !wanted'))

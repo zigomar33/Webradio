@@ -1,4 +1,4 @@
-const CACHE = 'webradio-v2.0';
+const CACHE = 'webradio-v2.1';
 const HLS = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js';
 const FILES = ['./', 'index.html', 'style.css', 'icons.js', 'core.js', 'player.js', 'meta.js', 'ui.js',
   'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];

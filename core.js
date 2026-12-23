@@ -43,6 +43,9 @@ const PRESETS = [
   preset('Nostalgie','https://streaming.nrjaudio.fm/oug7girb92oc','années 60-80'),
   preset('Skyrock','https://icecast.skyrock.net/s/natio_mp3_128k','rap, R&B')
 ];
+// radios sans publicité : le bouton « Pub ! » est inutile
+const AD_FREE = /(radiofrance\.fr|radioparadise\.com|somafm\.com|radiomeuh)/;
+const hasAds = s => !AD_FREE.test(s.url_resolved);
 const slim = s => ({stationuuid:s.stationuuid, name:s.name, url_resolved:s.url_resolved,
   favicon:s.favicon, tags:s.tags, codec:s.codec, bitrate:s.bitrate, hls:s.hls});
 const valid = s => s && typeof s.name === 'string' && typeof s.url_resolved === 'string';

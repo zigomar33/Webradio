@@ -13,19 +13,16 @@
 <header>
   <div class="top"><h1 id="pageTitle">Radios</h1><button id="carOpen" class="round" type="button" title="Mode voiture" aria-label="Mode voiture" data-ico="car"></button></div>
   <form id="search">
-    <input id="q" type="search" placeholder="Nom de la radio…">
-    <input id="tag" type="search" placeholder="Genre…">
-    <select id="country">
+    <input id="q" type="search" placeholder="Nom ou genre…" aria-label="Rechercher une radio" enterkeyhint="search">
+    <button id="filter" class="round" type="button" title="Choisir le pays" aria-label="Choisir le pays" data-ico="filter"></button>
+    <select id="country" aria-label="Pays" hidden>
       <option value="FR">France</option><option value="">Monde entier</option>
       <option value="BE">Belgique</option><option value="CH">Suisse</option>
       <option value="CA">Canada</option><option value="GB">Royaume-Uni</option>
       <option value="US">États-Unis</option>
     </select>
-    <button class="go" data-ico="search">Rechercher</button>
   </form>
   <div class="chips" id="chips"></div>
-  <div id="recent" hidden><b>Récentes</b><div class="chips" id="recentList"></div></div>
-  <div class="seg" id="segRadios"><button id="tabSel" type="button">Sélection</button><button id="tabRes" type="button">Résultats</button></div>
   <div class="seg" id="segSongs" hidden><button id="tabLike" type="button">Aimés</button><button id="tabHist" type="button">Historique</button></div>
 </header>
 <main>
@@ -48,26 +45,28 @@
     <label>Thème <select id="theme"><option value="auto">automatique</option><option value="light">clair</option><option value="dark">sombre</option></select></label>
     <div class="line">Couleur <span id="accents"></span></div>
   </div>
-  <div class="group">
-    <div class="line">Données cette session <b id="dataSession">0 Mo</b></div>
-    <div class="line">Données aujourd’hui <b id="dataDay">0 Mo</b></div>
-    <div class="line">Données ce mois-ci <b id="dataMonth">0 Mo</b></div>
-  </div>
-  <div class="group"><button id="maj" type="button" data-ico="refresh">Vérifier les adresses</button><button id="upgrade" type="button">Mettre à jour l’appli</button></div>
-  <p class="version">Version 2.0</p>
-  <div class="group help">
+  <details class="group fold"><summary>Données utilisées</summary>
+    <div class="line">Cette session <b id="dataSession">0 Mo</b></div>
+    <div class="line">Aujourd’hui <b id="dataDay">0 Mo</b></div>
+    <div class="line">Ce mois-ci <b id="dataMonth">0 Mo</b></div>
+  </details>
+  <div class="group"><button id="upgrade" type="button">Mettre à jour l’appli</button></div>
+  <p class="version">Version 2.1</p>
+  <details class="group fold help"><summary>Aide</summary>
     <details><summary>La radio refuge</summary><p>C’est la station écoutée pendant les pubs des autres. FIP est choisie au départ. Pour la changer, touche ⋯ à côté d’une radio.</p></details>
-    <details><summary>Le bouton « Pub ! »</summary><p>Il coupe la radio en cours, joue la radio refuge, puis revient tout seul après la durée réglée ci-dessus. « Revenir » permet de revenir avant.</p></details>
+    <details><summary>Le bouton « Pub ! »</summary><p>Il apparaît seulement sur les radios avec publicité. Il coupe la radio en cours, joue la radio refuge, puis revient tout seul après la durée réglée ci-dessus. « Revenir » permet de revenir avant.</p></details>
     <details><summary>Sur iPhone</summary><p>Le volume se règle avec les boutons du téléphone et le son ne baisse pas progressivement avec la minuterie. Écran éteint, la reconnexion, le changement de radio ou le retour après une pub peuvent échouer.</p></details>
     <details><summary>Hors ligne</summary><p>L’appli s’ouvre sans réseau, avec tes favoris et titres aimés, mais écouter demande une connexion.</p></details>
     <details><summary>Données utilisées</summary><p>Estimation d’après le débit et le temps d’écoute. La session commence à l’ouverture de l’appli.</p></details>
-  </div>
+  </details>
 </div>
 <form id="add" hidden novalidate>
   <input id="addName" placeholder="Nom de la radio">
   <input id="addUrl" type="url" placeholder="https://adresse-du-flux">
   <button class="go" style="width:100%">Ajouter aux favoris</button>
 </form>
+<div id="home" hidden><h2>Mes radios</h2><div id="tiles"></div></div>
+<h2 id="selTitle" hidden>Sélection</h2>
 <p id="msg"></p><ul id="list"></ul>
 <div class="row"><button id="sort" type="button" hidden></button><button id="clear" type="button" hidden>Effacer l’historique</button></div>
 </main>
