@@ -1,6 +1,7 @@
 // minuterie, titre en cours, reconnexion, reprise, ajout manuel, logos
 let wanted = false;              // l'utilisateur veut entendre la radio
 let last = store.get('last', null);
+let songArt = '';                 // pochette du morceau en cours
 let song = '', stuck = 0, lastTime = -1, tries = 0, nextTry = 0;
 
 /* reprise de la dernière radio */
@@ -82,15 +83,18 @@ async function title(url){
     const steps = Object.values((await json('https://api.radiofrance.fr/livemeta/pull/' + LIVEMETA[rf[1]])).steps)
       .filter(s => s.start <= now && s.end > now);
     const s = steps.find(s => s.embedType === 'song') || steps.at(-1);
+    songArt = s?.visual || '';
     return s ? [s.authors || s.highlightedArtists?.join(', '), s.title].filter(Boolean).join(' – ') : '';
   }
   const soma = url.match(/somafm\.com\/([a-z0-9]+)-\d+/);
   if (soma) {
     const s = (await json(`https://somafm.com/songs/${soma[1]}.json`)).songs[0];
+    songArt = s.albumArt || '';
     return `${s.artist} – ${s.title}`;
   }
   if (url.includes('radioparadise.com')) {
     const s = await json('https://api.radioparadise.com/api/now_playing');
+    songArt = s.cover || s.cover_med || '';
     return `${s.artist} – ${s.title}`;
   }
   return '';
@@ -99,15 +103,17 @@ async function nowPlaying(){
   const station = (cover || main)?.station;
   if (!station || !wanted) return;
   let text = '';
+  songArt = '';
   try { text = await title(station.url_resolved); } catch {}
   if ((cover || main)?.station !== station) return;
   song = text; $('song').textContent = text ? text : '';
   if ('mediaSession' in navigator)
-    navigator.mediaSession.metadata = new MediaMetadata({title:text || station.name, artist:text ? station.name : 'Webradio'});
+    navigator.mediaSession.metadata = new MediaMetadata({title:text || station.name, artist:text ? station.name : 'Webradio',
+      artwork:songArt.startsWith('https://') ? [{src:songArt}] : []});
 }
 setInterval(nowPlaying, 20000);
 const baseShow = show;
-show = station => { baseShow(station); $('song').textContent = ''; setTimeout(nowPlaying, 300); };
+show = station => { baseShow(station); songArt = ''; $('song').textContent = ''; setTimeout(nowPlaying, 300); };
 
 /* ajout manuel d'un flux */
 $('add').onsubmit = e => {

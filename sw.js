@@ -1,6 +1,6 @@
-const CACHE = 'webradio-v6';
+const CACHE = 'webradio-v7';
 const HLS = 'https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js';
-const FILES = ['./', 'index.html', 'extras.js', 'more.js', 'icons.js', 'ui.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const FILES = ['./', 'index.html', 'extras.js', 'more.js', 'icons.js', 'ui.js', 'v7.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
   await c.addAll(FILES);
   await c.add(HLS).catch(() => {});

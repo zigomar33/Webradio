@@ -43,14 +43,16 @@ $('sheet').onclick = e => { if (e.target === $('sheet') || e.target.id === 'shee
 function fullRender(){
   if ($('full').hidden) return;
   const station = (cover || main)?.station ?? last;
-  if ($('art').dataset.id !== station?.stationuuid) {
+  const key = `${station?.stationuuid ?? ''}|${songArt}`;
+  if ($('art').dataset.id !== key) {
     let art = badge(station?.name ?? 'Radio');
-    if (station?.favicon?.startsWith('https://')) {
-      const img = el('img', {src:station.favicon, alt:''}), fallback = art;
+    const src = [songArt, station?.favicon].find(u => u?.startsWith('https://'));
+    if (src) {
+      const img = el('img', {src, alt:'', className:src === songArt ? 'jacket' : ''}), fallback = art;
       img.onerror = () => img.replaceWith(fallback);
       art = img;
     }
-    $('art').replaceChildren(art); $('art').dataset.id = station?.stationuuid ?? '';
+    $('art').replaceChildren(art); $('art').dataset.id = key;
   }
   for (const [to, from] of [['fName','now'], ['fSong','song'], ['fStatus','status']]) $(to).textContent = $(from).textContent;
   $('fLove').disabled = $('love').disabled;
