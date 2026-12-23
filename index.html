@@ -8,146 +8,204 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#d9480f">
 <style>
-:root{--bg:#f4f2ef;--card:#fff;--soft:#ece9e4;--txt:#1b1a19;--mut:#6f6a64;--acc:#d9480f;--line:#e4e0da;color-scheme:light}
-@media (prefers-color-scheme:dark){:root{--bg:#0f0f11;--card:#1a1a1e;--soft:#26262c;--txt:#f4f3f1;--mut:#9d9ca5;--acc:#ff7a3d;--line:#2b2b31;color-scheme:dark}}
+:root{--bg:#f5f3f0;--card:#fff;--soft:#ebe8e3;--txt:#1a1918;--mut:#6d6862;--acc:#e8590c;color-scheme:light;--shadow:0 1px 3px #0000000f,0 4px 14px #0000000a}
+:root[data-theme=dark]{--bg:#0e0e10;--card:#1a1a1f;--soft:#27272e;--txt:#f5f4f2;--mut:#a09fa8;color-scheme:dark;--shadow:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e0e10;--card:#1a1a1f;--soft:#27272e;--txt:#f5f4f2;--mut:#a09fa8;color-scheme:dark;--shadow:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:190px}
-main,header{max-width:720px;margin:auto;padding:0 14px}
-header{padding-top:calc(14px + env(safe-area-inset-top))}
-.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
-h1{margin:0;font-size:1.6rem;letter-spacing:-.02em}
-input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
-button{cursor:pointer}
+body{margin:0;font:16px/1.4 system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--txt);padding-bottom:170px}
+main,header{max-width:640px;margin:auto;padding:0 16px}
+header{padding-top:calc(16px + env(safe-area-inset-top))}
+h1{margin:0;font-size:2rem;letter-spacing:-.03em}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:0;border-radius:14px;padding:10px 14px;min-height:46px}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 button:active{transform:scale(.96)}
-button:disabled{opacity:.4}
+button:disabled{opacity:.3}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-form{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}
-form input,form select{min-width:0;width:100%}
+.ic{width:24px;height:24px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic.fill{fill:currentColor;stroke:none}
+.round{width:46px;padding:0;border-radius:50%;box-shadow:var(--shadow)}
+form{display:grid;grid-template-columns:1fr auto;gap:8px}
+form input,form select{min-width:0;width:100%;box-shadow:var(--shadow)}
+form .go{background:var(--acc);color:#fff;width:52px;padding:0}
+#tag{grid-column:1}
+#country{grid-column:2;width:130px}
+#search{grid-template-columns:1fr 130px}
 #q{grid-column:1/3}
-#tag{grid-column:1/3;grid-row:2}
-form button{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600;grid-column:3;grid-row:1}
-#country{grid-column:3}
-.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -14px 0;padding:2px 14px}
-.tabs button{flex:none;border-radius:99px;padding:6px 16px;min-height:38px;color:var(--mut)}
-.tabs .on{background:var(--txt);border-color:var(--txt);color:var(--bg);font-weight:600}
-#add{display:flex;flex-direction:column;margin-top:12px}
-#add button{grid-column:auto;grid-row:auto}
-#song,#left{font-size:.85rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#left{color:var(--acc)}
-#msg{color:var(--mut);margin:12px 2px}
-#msg:empty{margin:0 0 12px}
+#tag{grid-column:1}
+#search .go{width:100%;grid-column:1/3}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;margin-top:14px}
+.seg button{flex:1;min-height:36px;padding:4px;background:none;color:var(--mut);border-radius:11px}
+.seg .on{background:var(--card);color:var(--txt);font-weight:600}
+#add{grid-template-columns:1fr;margin-top:4px}
+#msg{color:var(--mut);margin:14px 4px}
+#msg:empty{margin:0 0 14px}
 ul{list-style:none;margin:0;padding:0}
-li{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;margin-bottom:8px}
-li.playing{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
-li img,.ph{width:48px;height:48px;border-radius:12px;flex:none;margin-right:6px}
-li img{object-fit:contain;background:#fff;padding:3px}
-.ph{display:grid;place-items:center;color:#fff;font-weight:700;background:hsl(var(--h,20) 55% 45%)}
-li button{background:none;border:0;min-width:40px;padding:4px;font-size:1.2rem;color:var(--mut)}
-li button.on{background:var(--soft);color:var(--acc)}
-li button[title^=Radio]{filter:grayscale(1);opacity:.45}
-li button.on[title^=Radio]{filter:none;opacity:1}
-li .info{flex:1;min-width:0;text-align:left;font-size:1rem;color:var(--txt)}
+li{display:flex;align-items:center;gap:4px;background:var(--card);border:2px solid transparent;border-radius:20px;padding:10px;margin-bottom:10px;box-shadow:var(--shadow)}
+li.playing{border-color:var(--acc)}
+li img,.ph{width:60px;height:60px;border-radius:16px;flex:none;margin-right:10px}
+li img{object-fit:contain;background:#fff;padding:4px}
+.ph{display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.2rem;background:hsl(var(--h,20) 50% 46%)}
+li button{background:none;min-width:42px;padding:4px;color:var(--mut)}
+li button.on{color:var(--acc)}
+li button.on .ic{fill:currentColor}
+li .info{flex:1;min-width:0;display:block;text-align:left;color:var(--txt)}
 .info b,.info small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.info small{color:var(--mut);font-size:.85rem}
-#player{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0003;padding:12px 14px calc(10px + env(safe-area-inset-bottom));max-height:80vh;overflow-y:auto}
-#player>div{max-width:720px;margin:auto}
-.main{display:flex;align-items:center;gap:10px}
-.title{flex:1;min-width:0}
-#now{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:1.05rem}
-#status{color:var(--mut);font-size:.85rem}
-#toggle{flex:none;width:58px;height:58px;border-radius:50%;background:var(--acc);border:0;color:#fff;display:grid;place-items:center;padding:0}
-#toggle svg{width:26px;height:26px;fill:currentColor}
-#toggle .i-pause,.on-air #toggle .i-play{display:none}
-.on-air #toggle .i-pause{display:block}
-#pub{flex:none;background:var(--soft);border:0;font-weight:600;border-radius:99px}
-details summary{list-style:none;cursor:pointer;text-align:center;color:var(--mut);font-size:.85rem;padding:10px 0 2px}
-summary::-webkit-details-marker{display:none}
-summary::after{content:" ▴"}
-details[open] summary::after{content:" ▾"}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;margin-top:10px}
-.row label{display:flex;flex-direction:column;flex:1;gap:4px;font-size:.8rem;color:var(--mut)}
-.row select{background:var(--soft);border:0;color:var(--txt)}
-#vol{flex:1;width:100%;accent-color:var(--acc);border:0;background:none;padding:0}
-.row button{background:var(--soft);border:0}
-#love{flex:none;border:0;background:none;font-size:1.6rem;color:var(--acc);padding:0 4px}
-li a{font-size:1.2rem;text-decoration:none;padding:8px}
+.info b{font-size:1.08rem}
+.info small{color:var(--mut);font-size:.85rem;margin-top:2px}
 li div.info b{white-space:normal}
-#car{position:fixed;inset:0;z-index:10;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 14px 30px;text-align:center}
-#car h2{font-size:2rem;margin:12px 0 4px}
-#carSong{color:var(--mut);margin:0 0 14px;min-height:1.4em}
+li a{color:var(--mut);padding:9px;display:flex}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+.row:has(>[hidden]:first-child+[hidden]){display:none}
+.group{background:var(--card);border-radius:20px;padding:6px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.group label,.group .line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px}
+.group select{background:var(--soft);max-width:55%}
+.group>*+*{border-top:1px solid var(--soft)}
+#vol{flex:1;max-width:60%;accent-color:var(--acc);padding:0;background:none}
+#maj{width:100%;background:none;color:var(--acc);font-weight:600}
+#accents{display:flex;gap:8px}
+#accents button{width:30px;min-height:30px;height:30px;padding:0;border-radius:50%}
+#accents .on{outline:2px solid var(--txt);outline-offset:2px}
+#player{position:fixed;left:0;right:0;bottom:0;z-index:5}
+.main{display:flex;align-items:center;gap:4px;max-width:616px;margin:0 auto 8px;background:var(--card);border-radius:22px;padding:8px 8px 8px 16px;box-shadow:0 6px 28px #0004}
+@media (max-width:640px){.main{margin:0 10px 8px}}
+#openFull{flex:1;min-width:0;display:block;text-align:left;background:none;padding:0}
+#now,#song,#status,#left{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#song,#status,#left{font-size:.83rem;color:var(--mut)}
+#left{color:var(--acc)}
+.main>button:not(#openFull){flex:none;width:46px;padding:0;background:none}
+#love,#fLove{color:var(--acc)}
+.liked .ic{fill:currentColor}
+.main>#pub:not(#openFull){width:auto;min-height:40px;padding:0 14px;background:var(--soft);border-radius:99px;font-weight:600}
+#toggle{background:var(--acc)!important;color:#fff;border-radius:50%;width:54px!important;height:54px}
+.i-pause,.on-air .i-play{display:none}
+.on-air .i-pause{display:block}
+nav{display:flex;background:var(--card);border-top:1px solid var(--soft);padding:4px 0 calc(4px + env(safe-area-inset-bottom))}
+nav button{flex:1;flex-direction:column;gap:2px;background:none;font-size:.75rem;color:var(--mut);border-radius:0}
+nav .on{color:var(--acc);font-weight:600}
+#full,#car{position:fixed;inset:0;z-index:10;overflow-y:auto;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 20px 30px;text-align:center}
+#full>div{max-width:440px;margin:auto}
+.bar{display:flex;justify-content:space-between}
+#art{margin:4vh auto 20px;width:min(64vw,260px,34vh);aspect-ratio:1}
+#art img,#art .ph{width:100%;height:100%;margin:0;border-radius:32px;font-size:4rem;object-fit:contain;box-shadow:0 14px 40px #0003}
+#art img{background:#fff;padding:14px}
+#fName,#carName{font-size:1.8rem;margin:0}
+#fSong,#carSong{color:var(--mut);margin:4px 0;min-height:1.4em}
+#fStatus{color:var(--acc);font-size:.85rem;min-height:1.3em}
+.ctl{display:flex;align-items:center;justify-content:center;gap:28px;margin:14px 0 22px}
+.ctl>button{width:64px;height:64px;border-radius:50%}
+#full .ctl .ic{width:30px;height:30px}
+#fPlay{width:84px!important;height:84px!important;background:var(--acc);color:#fff}
+.actions{display:flex;gap:10px}
+.actions button{flex:1;box-shadow:var(--shadow)}
 #car .ctl{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:10px}
-#car .ctl button{height:96px;font-size:2rem;border-radius:22px}
-#carPlay{background:var(--acc);border:0;color:#fff}
-#carPub{width:100%;min-height:72px;margin:10px 0;font-size:1.4rem;font-weight:700;border-radius:22px}
+#car .ctl button{width:100%;height:96px;border-radius:24px}
+#car .ctl .ic{width:44px;height:44px}
+#carPlay{background:var(--acc);color:#fff}
+#carPub{width:100%;min-height:72px;margin-bottom:10px;font-size:1.4rem;font-weight:700;border-radius:24px}
 #carList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#carList button{min-height:80px;font-size:1.2rem;font-weight:600;border-radius:18px}
-#carList .on{border:3px solid var(--acc)}
+#carList button{min-height:80px;font-size:1.2rem;font-weight:600;border-radius:20px}
+#carList .on{outline:3px solid var(--acc)}
+#sheet{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:flex-end}
+#sheet>div{width:100%;max-width:640px;margin:auto auto 0;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;text-align:center}
+#sheet button{background:var(--soft)}
 </style>
 </head>
 <body>
 <header>
-  <div class="top"><h1>Mes webradios</h1><span><button id="carOpen" type="button" title="Mode voiture" aria-label="Mode voiture">🚗</button> <button id="maj" type="button" title="Vérifie et répare les adresses" aria-label="Mettre à jour les adresses">🔄</button></span></div>
+  <div class="top"><h1 id="pageTitle">Radios</h1><button id="carOpen" class="round" type="button" title="Mode voiture" aria-label="Mode voiture" data-ico="car"></button></div>
   <form id="search">
     <input id="q" type="search" placeholder="Nom de la radio…">
-    <input id="tag" type="search" placeholder="Genre (jazz, rock, news…)">
+    <input id="tag" type="search" placeholder="Genre…">
     <select id="country">
       <option value="FR">France</option><option value="">Monde entier</option>
       <option value="BE">Belgique</option><option value="CH">Suisse</option>
       <option value="CA">Canada</option><option value="GB">Royaume-Uni</option>
       <option value="US">États-Unis</option>
     </select>
-    <button>Rechercher</button>
+    <button class="go" data-ico="search">Rechercher</button>
   </form>
-  <div class="tabs">
-    <button id="tabSel" type="button">Sélection</button>
-    <button id="tabRes" type="button">Résultats</button>
-    <button id="tabFav" type="button">★ Favoris</button>
-    <button id="tabLike" type="button">♥ Titres</button>
-    <button id="tabHist" type="button">Historique</button>
-  </div>
+  <div class="seg" id="segRadios"><button id="tabSel" type="button">Sélection</button><button id="tabRes" type="button">Résultats</button></div>
+  <div class="seg" id="segSongs" hidden><button id="tabLike" type="button">Aimés</button><button id="tabHist" type="button">Historique</button></div>
 </header>
-<main><form id="add" hidden novalidate>
-  <input id="addName" placeholder="Nom de la radio">
-  <input id="addUrl" type="url" placeholder="https://adresse-du-flux">
-  <button>Ajouter aux favoris</button>
-</form><div class="row"><button id="sort" type="button" hidden></button><button id="clear" type="button" hidden>Effacer l’historique</button></div><p id="msg"></p><ul id="list"></ul></main>
-
-<div id="car" hidden>
-  <button id="carClose" type="button">✕ Quitter</button>
-  <h2 id="carName"></h2><p id="carSong"></p>
-  <div class="ctl"><button id="carPrev" type="button" aria-label="Précédente">⏮</button><button id="carPlay" type="button" aria-label="Lecture ou pause">▶</button><button id="carNext" type="button" aria-label="Suivante">⏭</button></div>
-  <button id="carPub" type="button">🚫 Pub !</button>
-  <div id="carList"></div>
-</div>
-
-<div id="player"><div>
-  <div class="main">
-    <div class="title"><b id="now">Choisis une radio</b><div id="song"></div><div id="status"></div><div id="left"></div></div>
-    <button id="love" type="button" title="Garder ce titre" aria-label="Garder ce titre" disabled>♡</button>
-    <button id="pub" type="button">🚫 Pub !</button>
-    <button id="toggle" type="button" aria-label="Lecture ou pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
-  </div>
-  <details>
-  <summary>Volume et réglages</summary>
-  <div class="row"><button id="prev" type="button">⏮ Précédente</button><button id="next" type="button">Suivante ⏭</button><button id="cast" type="button">📡 Enceinte</button></div>
-  <div class="row">🔈 <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"> 🔊</div>
-  <div class="row">
+<main>
+<div id="settings" hidden>
+  <div class="group">
+    <div class="line">Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"></div>
     <label>Minuterie de sommeil <select id="sleep">
       <option value="0">désactivée</option><option value="15">15 min</option>
       <option value="30">30 min</option><option value="60">60 min</option></select></label>
   </div>
-  <div class="row">
-    <label>Retour après <select id="delay">
+  <div class="group">
+    <label>Retour après une pub <select id="delay">
       <option value="60">1 min</option><option value="120" selected>2 min</option>
       <option value="180">3 min</option><option value="300">5 min</option></select></label>
     <label>Pub de démarrage <select id="preroll">
       <option value="0">ne rien faire</option><option value="15">masquer 15 s</option>
       <option value="30">masquer 30 s</option></select></label>
   </div>
-  </details>
+  <div class="group">
+    <label>Thème <select id="theme"><option value="auto">automatique</option><option value="light">clair</option><option value="dark">sombre</option></select></label>
+    <div class="line">Couleur <span id="accents"></span></div>
+  </div>
+  <div class="group"><button id="maj" type="button" data-ico="refresh">Vérifier les adresses</button></div>
+</div>
+<form id="add" hidden novalidate>
+  <input id="addName" placeholder="Nom de la radio">
+  <input id="addUrl" type="url" placeholder="https://adresse-du-flux">
+  <button class="go" style="width:100%">Ajouter aux favoris</button>
+</form>
+<p id="msg"></p><ul id="list"></ul>
+<div class="row"><button id="sort" type="button" hidden></button><button id="clear" type="button" hidden>Effacer l’historique</button></div>
+</main>
+
+<div id="full" hidden><div>
+  <div class="bar"><button id="fClose" class="round" type="button" aria-label="Fermer" data-ico="down"></button><button id="cast" class="round" type="button" title="Envoyer vers une enceinte" aria-label="Envoyer vers une enceinte" data-ico="cast"></button></div>
+  <div id="art"></div>
+  <h2 id="fName"></h2><p id="fSong"></p><div id="fStatus"></div>
+  <div class="ctl">
+    <button id="prev" type="button" aria-label="Précédente" data-ico="prev"></button>
+    <button id="fPlay" type="button" aria-label="Lecture ou pause"></button>
+    <button id="next" type="button" aria-label="Suivante" data-ico="next"></button>
+  </div>
+  <div class="actions"><button id="fLove" type="button" data-ico="heart">J’aime</button><button id="fPub" type="button" data-ico="block"><span id="fPubText">Pub !</span></button></div>
 </div></div>
 
+<div id="car" hidden>
+  <button id="carClose" type="button" data-ico="close">Quitter</button>
+  <h2 id="carName"></h2><p id="carSong"></p>
+  <div class="ctl"><button id="carPrev" type="button" aria-label="Précédente" data-ico="prev"></button><button id="carPlay" type="button" aria-label="Lecture ou pause"></button><button id="carNext" type="button" aria-label="Suivante" data-ico="next"></button></div>
+  <button id="carPub" type="button">Pub !</button>
+  <div id="carList"></div>
+</div>
+
+<div id="sheet" hidden><div>
+  <b id="sheetName"></b>
+  <button id="sheetPlay" type="button">Écouter</button>
+  <button id="sheetRef" type="button"></button>
+  <button id="sheetClose" type="button">Annuler</button>
+</div></div>
+
+<div id="player">
+  <div class="main">
+    <button id="openFull" type="button"><b id="now">Choisis une radio</b><span id="song"></span><span id="status"></span><span id="left"></span></button>
+    <button id="love" type="button" title="Garder ce titre" aria-label="Garder ce titre" disabled data-ico="heart"></button>
+    <button id="pub" type="button" title="Pub !">Pub !</button>
+    <button id="toggle" type="button" aria-label="Lecture ou pause"></button>
+  </div>
+  <nav>
+    <button id="navRadios" type="button" data-ico="radio">Radios</button>
+    <button id="tabFav" type="button" data-ico="star">Favoris</button>
+    <button id="navSongs" type="button" data-ico="heart">Titres</button>
+    <button id="navSet" type="button" data-ico="gear">Réglages</button>
+  </nav>
+</div>
+
+<script src="icons.js"></script>
+<script>
+for (const id of ['toggle', 'fPlay', 'carPlay']) document.getElementById(id).innerHTML = ico('play', 'i-play') + ico('pause', 'i-pause');
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.5.17/hls.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
@@ -231,7 +289,7 @@ function render(){
   $('tabFav').classList.toggle('on', view === 'fav');
   $('add').hidden = view !== 'fav';
   const items = {sel:PRESETS, fav:favs, res:results}[view];
-  $('msg').textContent = items.length ? '' : (view === 'fav' ? 'Aucun favori : touche ☆ à côté d’une radio.' : 'Aucune radio trouvée.');
+  $('msg').textContent = items.length ? '' : (view === 'fav' ? 'Aucun favori : touche l’étoile à côté d’une radio.' : 'Aucune radio trouvée.');
   $('list').replaceChildren(...items.map(s => {
     let logo = badge(s.name);
     if (s.favicon?.startsWith('https://')) {
@@ -243,15 +301,13 @@ function render(){
       el('small', {textContent:[s.tags?.split(',').slice(0,3).join(', '), s.codec, s.bitrate ? s.bitrate + ' kb/s' : ''].filter(Boolean).join(' · ')}));
     const isFav = favs.some(f => f.stationuuid === s.stationuuid);
     const isRef = refuge?.stationuuid === s.stationuuid;
-    const star = el('button', {type:'button', textContent:isFav ? '★' : '☆', title:'Favori', onclick:() => {
+    const star = el('button', {type:'button', innerHTML:ico('star'), title:'Favori', className:isFav ? 'on' : '', onclick:() => {
       favs = isFav ? favs.filter(f => f.stationuuid !== s.stationuuid) : [...favs, slim(s)];
       store.set('favs', favs); render();
     }});
-    const shield = el('button', {type:'button', textContent:'🛟', title:'Radio refuge pendant les pubs',
-      className:isRef ? 'on' : '', onclick:() => {
-        refuge = isRef ? null : slim(s); store.set('refuge', refuge); render();
-      }});
-    const card = el('li', {}, logo, info, shield, star);
+    const more = el('button', {type:'button', innerHTML:ico('more'), title:'Options', onclick:() => menu(s)});
+    if (isRef) info.lastChild.textContent = 'Refuge · ' + info.lastChild.textContent;
+    const card = el('li', {}, logo, info, star, more);
     card.dataset.id = s.stationuuid; return card;
   }));
   sync();
@@ -288,7 +344,7 @@ function show(station){
 
 function play(station){
   stopTimers(); close(cover); close(pending); cover = pending = null;
-  $('pub').textContent = '🚫 Pub !';
+  $('pub').textContent = 'Pub !';
   if (!/^[pm]-/.test(station.stationuuid))
     api('/json/url/' + station.stationuuid).catch(() => {}); // compte l'écoute dans l'annuaire
   const wait = +$('preroll').value;
@@ -311,7 +367,7 @@ function endCover(){
   stopTimers(); close(cover); cover = null;
   if (!main) return;
   main.audio.muted = false; show(main.station);
-  $('status').textContent = ''; $('pub').textContent = '🚫 Pub !';
+  $('status').textContent = ''; $('pub').textContent = 'Pub !';
 }
 
 $('pub').onclick = () => {
@@ -323,7 +379,7 @@ $('pub').onclick = () => {
     cover = open(secours, false); show(secours);
     $('status').textContent = `Pub en cours sur ${main.station.name}, retour automatique.`;
   } else $('status').textContent = 'Son coupé, retour automatique.';
-  $('pub').textContent = '↩ Revenir';
+  $('pub').textContent = 'Revenir';
   timer = setTimeout(endCover, $('delay').value * 1000);
 };
 
@@ -408,6 +464,7 @@ new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetH
 </script>
 <script src="extras.js"></script>
 <script src="more.js"></script>
+<script src="ui.js"></script>
 <script>
 // libère la place prise par les anciens enregistrements
 try { indexedDB.deleteDatabase('webradio'); } catch {}

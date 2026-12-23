@@ -19,7 +19,7 @@ $('toggle').onclick = () => {
   wanted = main.audio.paused;
   baseToggle();
 };
-if (last) { $('now').textContent = last.name; $('status').textContent = 'Touche ▶ pour reprendre'; }
+if (last) { $('now').textContent = last.name; $('status').textContent = 'Appuie sur lecture pour reprendre'; }
 
 /* reconnexion automatique : on réutilise le même lecteur, requis sur iPhone */
 function reconnect(){
@@ -48,7 +48,7 @@ let sleepAt = 0, sleepTick = null;
 function stopAll(){
   wanted = false;
   stopTimers(); close(pending); close(cover); pending = cover = null;
-  $('pub').textContent = '🚫 Pub !';
+  $('pub').textContent = 'Pub !';
   if (main) { main.audio.pause(); main.audio.muted = false; main.audio.volume = $('vol').value; show(main.station); }
 }
 $('sleep').onchange = () => {
@@ -67,7 +67,7 @@ $('sleep').onchange = () => {
     }
     // baisse progressive sur les 30 dernières secondes (ignorée par iOS)
     if (s <= 30) [main, cover].forEach(p => p && (p.audio.volume = $('vol').value * s / 30));
-    $('left').textContent = `⏲ arrêt dans ${Math.ceil(s / 60)} min`;
+    $('left').textContent = `Arrêt dans ${Math.ceil(s / 60)} min`;
   };
   tick(); sleepTick = setInterval(tick, 1000);
 };
@@ -101,7 +101,7 @@ async function nowPlaying(){
   let text = '';
   try { text = await title(station.url_resolved); } catch {}
   if ((cover || main)?.station !== station) return;
-  song = text; $('song').textContent = text ? '♪ ' + text : '';
+  song = text; $('song').textContent = text ? text : '';
   if ('mediaSession' in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({title:text || station.name, artist:text ? station.name : 'Webradio'});
 }

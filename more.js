@@ -10,7 +10,7 @@ function zap(dir){
   if (!main || main.hls || s.hls) return play(s);
   // même lecteur : indispensable quand l'écran est verrouillé
   stopTimers(); close(pending); close(cover); pending = cover = null;
-  $('pub').textContent = '🚫 Pub !';
+  $('pub').textContent = 'Pub !';
   wanted = true; tries = 0; stuck = 0; lastTime = -1;
   last = slim(s); store.set('last', last);
   main.station = s; main.audio.muted = false; main.audio.src = s.url_resolved;
@@ -27,7 +27,7 @@ $('prev').onclick = () => zap(-1);
 $('next').onclick = () => zap(1);
 
 /* titres aimés et historique */
-const currentSong = () => $('song').textContent.replace(/^♪ /, '');
+const currentSong = () => $('song').textContent;
 const liked = t => likes.some(l => l.t === t);
 function like(t, station){
   if (liked(t)) likes = likes.filter(l => l.t !== t);
@@ -38,7 +38,7 @@ function like(t, station){
 function heart(){
   const t = currentSong();
   $('love').disabled = !t;
-  $('love').textContent = t && liked(t) ? '♥' : '♡';
+  $('love').classList.toggle('liked', !!t && liked(t));
 }
 new MutationObserver(() => {
   const t = currentSong(), station = (cover || main)?.station.name;
@@ -55,7 +55,7 @@ const songCard = (s, button) => el('li', {},
   el('div', {className:'info'},
     el('b', {textContent:s.t}),
     el('small', {textContent:`${s.station} · ${new Date(s.at).toLocaleString('fr-FR', {dateStyle:'short', timeStyle:'short'})}`})),
-  el('a', {textContent:'🔎', title:'Chercher sur YouTube', target:'_blank', rel:'noopener',
+  el('a', {innerHTML:ico('search'), title:'Chercher sur YouTube', target:'_blank', rel:'noopener',
     href:'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.t)}),
   button);
 
@@ -76,21 +76,21 @@ render = () => {
   $('tabLike').classList.toggle('on', view === 'like');
   $('tabHist').classList.toggle('on', view === 'hist');
   $('sort').hidden = view !== 'fav' || favs.length < 2;
-  $('sort').textContent = sorting ? '✓ Terminé' : '↕ Changer l’ordre';
+  $('sort').textContent = sorting ? 'Terminé' : 'Changer l’ordre';
   $('clear').hidden = view !== 'hist' || !hist.length;
   if (view === 'like') {
-    $('msg').textContent = likes.length ? '' : 'Aucun titre : touche ♡ pendant un morceau.';
+    $('msg').textContent = likes.length ? '' : 'Aucun titre : touche le cœur pendant un morceau.';
     $('list').replaceChildren(...likes.map(s => songCard(s,
-      el('button', {type:'button', textContent:'🗑', title:'Retirer de la liste', onclick:() => like(s.t)}))));
+      el('button', {type:'button', innerHTML:ico('trash'), title:'Retirer de la liste', onclick:() => like(s.t)}))));
   } else if (view === 'hist') {
     $('msg').textContent = hist.length ? '' : 'Aucun titre entendu pour l’instant.';
     $('list').replaceChildren(...hist.map(s => songCard(s,
-      el('button', {type:'button', textContent:liked(s.t) ? '♥' : '♡', title:'Aimer', onclick:() => like(s.t, s.station)}))));
+      el('button', {type:'button', innerHTML:ico('heart'), className:liked(s.t) ? 'on' : '', title:'Aimer', onclick:() => like(s.t, s.station)}))));
   } else if (view === 'fav' && sorting) {
     [...$('list').children].forEach((li, i) => {
       li.querySelectorAll(':scope > button:not(.info)').forEach(b => b.remove());
-      li.append(el('button', {type:'button', textContent:'▲', title:'Monter', onclick:() => move(i, -1)}),
-                el('button', {type:'button', textContent:'▼', title:'Descendre', onclick:() => move(i, 1)}));
+      li.append(el('button', {type:'button', innerHTML:ico('up'), title:'Monter', onclick:() => move(i, -1)}),
+                el('button', {type:'button', innerHTML:ico('down'), title:'Descendre', onclick:() => move(i, 1)}));
     });
   }
 };
@@ -107,7 +107,6 @@ function carRender(){
   const station = (cover || main)?.station;
   $('carName').textContent = station?.name ?? last?.name ?? 'Choisis une radio';
   $('carSong').textContent = currentSong();
-  $('carPlay').textContent = main && !main.audio.paused ? '❚❚' : '▶';
   $('carPub').textContent = $('pub').textContent;
   $('carList').replaceChildren(...(favs.length ? favs : PRESETS.slice(0, 6)).map(s =>
     el('button', {type:'button', textContent:s.name, className:s.stationuuid === main?.station.stationuuid ? 'on' : '',
