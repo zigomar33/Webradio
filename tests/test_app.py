@@ -1,0 +1,141 @@
+"""Tests de bout en bout : réseau et flux audio simulés. Lancer : python3 tests/test_app.py"""
+import json, os, pathlib, socket, subprocess, sys, tempfile, time
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+TMP = pathlib.Path(tempfile.mkdtemp())
+MP3 = TMP / 's.mp3'
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-f', 'lavfi', '-i', 'sine=duration=200', '-b:a', '64k', str(MP3)], check=True)
+with socket.socket() as s:
+    s.bind(('127.0.0.1', 0)); PORT = s.getsockname()[1]
+BASE = f'http://localhost:{PORT}/'
+CORS = {'Access-Control-Allow-Origin': '*'}
+ALT = 'https://alt.test/ok.mp3'
+dead = set()     # morceaux d'adresse qui doivent échouer
+failures = []
+
+def check(name, condition):
+    print(('OK    ' if condition else 'ÉCHEC ') + name)
+    if not condition: failures.append(name)
+
+def route(r):
+    u = r.request.url
+    if u.startswith(BASE): return r.continue_()
+    if any(d in u for d in dead): return r.abort()
+    if 'radio-browser' in u:
+        name = 'Radio Meuh' if 'Meuh' in u else 'Résultat Jazz'
+        return r.fulfill(headers=CORS, content_type='application/json', body=json.dumps(
+            [{'name': name, 'hls': 0, 'favicon': '', 'url_resolved': ALT, 'stationuuid': 'u1', 'tags': 'jazz', 'bitrate': 128}]))
+    if 'livemeta' in u:
+        n = time.time()
+        return r.fulfill(headers=CORS, content_type='application/json', body=json.dumps(
+            {'steps': {'a': {'start': n - 9, 'end': n + 999, 'embedType': 'song', 'authors': 'Artiste', 'title': 'Titre'}}}))
+    if u.endswith('.mp3') or 'icecast.radiofrance' in u or 'somafm.com/g' in u:
+        return r.fulfill(headers=CORS, content_type='audio/mpeg', body=MP3.read_bytes())
+    r.abort()
+
+server = subprocess.Popen([sys.executable, '-m', 'http.server', str(PORT), '-d', str(ROOT)],
+                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+time.sleep(1)
+try:
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+        errors = []
+        def new_page(init=None, workers='block'):
+            c = browser.new_context(viewport={'width': 390, 'height': 800}, service_workers=workers)
+            c.route('**/*', route)
+            if init: c.add_init_script(init)
+            g = c.new_page()
+            g.on('pageerror', lambda e: errors.append(str(e)))
+            g.goto(BASE)
+            return c, g
+        js = lambda g, code: g.evaluate(code)
+        wait = lambda g, ms: g.wait_for_timeout(ms)
+        def until(g, code, ms=20000):
+            try: g.wait_for_function(code, timeout=ms); return True
+            except Exception: return False
+        card = lambda g, name: g.locator('#list li', has=g.locator('b', has_text=name)).first
+
+        c, g = new_page()
+        check('22 radios dans la sélection', g.locator('#list li').count() == 22)
+        card(g, 'FIP').locator('.info').click()
+        check('lecture démarre', until(g, 'playing() && main.audio.currentTime > 0.5'))
+        check('titre affiché', until(g, "$('song').textContent === 'Artiste – Titre'"))
+        element = js(g, 'window.first = main.audio, 1')
+        card(g, 'FIP Jazz').locator('.info').click(); wait(g, 500)
+        check('le même lecteur est réutilisé', js(g, 'main.audio === window.first'))
+        g.click('#toggle'); wait(g, 300); check('pause', js(g, '!playing() && !wanted'))
+        g.click('#toggle'); check('reprise', until(g, 'playing()'))
+
+        g.click('#pub'); check('pub : radio refuge', until(g, "auxRole === 'cover' && main.audio.muted && !aux.audio.paused"))
+        check('pub : bouton Revenir', g.inner_text('#pub') == 'Revenir')
+        js(g, 'ad = Date.now()'); wait(g, 1500)
+        check('retour après la pub', js(g, '!auxRole && !main.audio.muted && !aux.station'))
+
+        g.click('#navSet'); g.select_option('#preroll', '15'); g.click('#navRadios')
+        card(g, 'FIP Rock').locator('.info').click(); wait(g, 500)
+        check('pub de démarrage masquée', js(g, "auxRole === 'pending' && aux.audio.muted && main.station.name === 'FIP Jazz'"))
+        js(g, 'pendingAt = Date.now()'); wait(g, 1500)
+        check('bascule vers la nouvelle radio', js(g, "main.station.name === 'FIP Rock' && !main.audio.muted && !auxRole"))
+        g.click('#navSet'); g.select_option('#preroll', '0'); g.click('#navRadios')
+
+        g.click('#love'); g.click('#navSongs'); check('titre aimé ajouté', g.locator('#list li').count() == 1)
+        g.get_by_title('Retirer de la liste').click(); check('titre aimé retiré', g.locator('#list li').count() == 0)
+        g.click('#tabHist'); check('historique', g.locator('#list li').count() >= 1)
+        g.click('#clear'); check('historique effacé', g.locator('#list li').count() == 0)
+
+        g.click('#navRadios')
+        card(g, 'FIP').get_by_title('Favori').click(); card(g, 'FIP Jazz').get_by_title('Favori').click()
+        g.click('#tabFav'); g.click('#sort'); g.get_by_title('Descendre').first.click(); g.click('#sort')
+        check('ordre des favoris', g.locator('#list .info b').all_inner_texts() == ['FIP Jazz', 'FIP'])
+        g.fill('#addName', 'Ma radio'); g.fill('#addUrl', 'http://x.test/a'); g.click('#add .go')
+        check('adresse http refusée', 'https' in g.inner_text('#msg'))
+        g.fill('#addUrl', 'https://x.test/a.mp3'); g.click('#add .go')
+        check('ajout manuel', g.locator('#list li').count() == 3)
+
+        g.click('#openFull'); g.click('#next'); wait(g, 500)
+        check('suivante parmi les favoris', js(g, "favs.some(f => f.name === main.station.name)"))
+        g.click('#fClose'); g.click('#carOpen'); wait(g, 300)
+        check('mode voiture', g.locator('#carList button').count() == 3)
+        g.locator('#carList button', has_text='FIP Jazz').click(); wait(g, 500)
+        check('choix en mode voiture', js(g, "main.station.name === 'FIP Jazz'")); g.click('#carClose')
+
+        g.click('#navRadios'); check('récentes', g.locator('#recentList button').count() >= 3)
+        g.locator('#chips button', has_text='Jazz').click()
+        check('filtre Jazz', until(g, "$('list').textContent.includes('Résultat Jazz')"))
+        g.locator('#chips button', has_text='Tout').click(); check('retour à la sélection', g.locator('#list li').count() == 22)
+
+        wait(g, 5500); g.click('#navSet'); check('données de la session', g.inner_text('#dataSession') != '0 Mo')
+        g.select_option('#theme', 'dark'); g.click('#accents [title=Bleu]'); g.select_option('#sleep', '15')
+        check('minuterie affichée', 'Arrêt dans' in g.inner_text('#left'))
+        js(g, 'sleepAt = Date.now()'); wait(g, 1500); check('arrêt par la minuterie', js(g, '!playing() && !wanted'))
+        g.reload()
+        check('réglages et favoris conservés', js(g, "document.documentElement.dataset.theme === 'dark' && favs.length === 3"))
+
+        # radio muette : reconnexion puis autre adresse
+        dead.add('radiomeuh')
+        g.click('#navRadios'); card(g, 'Radio Meuh').locator('.info').click()
+        check('autre adresse trouvée et mémorisée', until(g, f"playing() && fixes['p-Radio Meuh']?.url === '{ALT}' && tries === 0", 90000))
+        dead.clear(); c.close()
+
+        # données d'une ancienne version, et données abîmées
+        c, g = new_page("localStorage.setItem('favs', JSON.stringify([{stationuuid:'p-FIP',name:'FIP',url_resolved:'https://x.test/f.mp3'}]));"
+                        "localStorage.setItem('likes', JSON.stringify([{t:'A – B',station:'FIP',at:1}]));"
+                        "localStorage.setItem('hist', '{abîmé'); localStorage.setItem('recents', '42'); localStorage.setItem('last', '7')")
+        check('anciennes données lues', js(g, 'favs.length === 1 && likes.length === 1'))
+        check('données abîmées ignorées', js(g, 'hist.length === 0 && recents.length === 0 && last === null')); c.close()
+
+        # hors ligne et mise à jour
+        c, g = new_page(workers='allow'); js(g, 'navigator.serviceWorker.ready.then(() => 1)'); wait(g, 1500)
+        g.click('#navSet')
+        with g.expect_navigation(): g.click('#upgrade')
+        check('mise à jour en un bouton', js(g, 'typeof upgrade') == 'function')
+        c.set_offline(True); g.reload()
+        check('ouverture hors ligne', g.locator('#list li').count() == 22); c.close()
+
+        check('aucune erreur JavaScript : ' + '; '.join(errors), not errors)
+        browser.close()
+finally:
+    server.terminate()
+print(f'\n{len(failures)} échec(s)')
+sys.exit(1 if failures else 0)
