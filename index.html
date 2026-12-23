@@ -114,6 +114,16 @@ nav .on{color:var(--acc);font-weight:600}
 .chips button{flex:none;min-height:38px;padding:4px 16px;border-radius:99px;box-shadow:var(--shadow)}
 .chips .on{background:var(--txt);color:var(--bg);font-weight:600}
 #art img.jacket{padding:0;object-fit:cover}
+#fData{color:var(--mut)}
+#recent{margin-top:14px}
+#recent .chips{margin-top:6px}
+#recentList button{border-radius:14px;padding:6px 12px 6px 6px}
+#recentList img,#recentList .ph{width:34px;height:34px;border-radius:10px;margin:0;font-size:.8rem}
+#recentList img{object-fit:contain;background:#fff}
+.help details{padding:14px 0}
+.help summary{cursor:pointer}
+.help p{color:var(--mut);margin:8px 0 0}
+#upgrade{width:100%;background:none;color:var(--acc);font-weight:600}
 </style>
 </head>
 <body>
@@ -131,6 +141,7 @@ nav .on{color:var(--acc);font-weight:600}
     <button class="go" data-ico="search">Rechercher</button>
   </form>
   <div class="chips" id="chips"></div>
+  <div id="recent" hidden><b>Récentes</b><div class="chips" id="recentList"></div></div>
   <div class="seg" id="segRadios"><button id="tabSel" type="button">Sélection</button><button id="tabRes" type="button">Résultats</button></div>
   <div class="seg" id="segSongs" hidden><button id="tabLike" type="button">Aimés</button><button id="tabHist" type="button">Historique</button></div>
 </header>
@@ -155,10 +166,18 @@ nav .on{color:var(--acc);font-weight:600}
     <div class="line">Couleur <span id="accents"></span></div>
   </div>
   <div class="group">
+    <div class="line">Données cette session <b id="dataSession">0 Mo</b></div>
     <div class="line">Données aujourd’hui <b id="dataDay">0 Mo</b></div>
     <div class="line">Données ce mois-ci <b id="dataMonth">0 Mo</b></div>
   </div>
-  <div class="group"><button id="maj" type="button" data-ico="refresh">Vérifier les adresses</button></div>
+  <div class="group"><button id="maj" type="button" data-ico="refresh">Vérifier les adresses</button><button id="upgrade" type="button">Mettre à jour l’appli</button></div>
+  <div class="group help">
+    <details><summary>La radio refuge</summary><p>C’est la station écoutée pendant les pubs des autres. FIP est choisie au départ. Pour la changer, touche ⋯ à côté d’une radio.</p></details>
+    <details><summary>Le bouton « Pub ! »</summary><p>Il coupe la radio en cours, joue la radio refuge, puis revient tout seul après la durée réglée ci-dessus. « Revenir » permet de revenir avant.</p></details>
+    <details><summary>Sur iPhone</summary><p>Le volume se règle avec les boutons du téléphone et le son ne baisse pas progressivement avec la minuterie. Écran éteint, la reconnexion, le changement de radio ou le retour après une pub peuvent échouer.</p></details>
+    <details><summary>Hors ligne</summary><p>L’appli s’ouvre sans réseau, avec tes favoris et titres aimés, mais écouter demande une connexion.</p></details>
+    <details><summary>Données utilisées</summary><p>Estimation d’après le débit et le temps d’écoute. La session commence à l’ouverture de l’appli.</p></details>
+  </div>
 </div>
 <form id="add" hidden novalidate>
   <input id="addName" placeholder="Nom de la radio">
@@ -172,7 +191,7 @@ nav .on{color:var(--acc);font-weight:600}
 <div id="full" hidden><div>
   <div class="bar"><button id="fClose" class="round" type="button" aria-label="Fermer" data-ico="down"></button><button id="cast" class="round" type="button" title="Envoyer vers une enceinte" aria-label="Envoyer vers une enceinte" data-ico="cast"></button></div>
   <div id="art"></div>
-  <h2 id="fName"></h2><p id="fSong"></p><div id="fStatus"></div>
+  <h2 id="fName"></h2><p id="fSong"></p><div id="fStatus"></div><small id="fData"></small>
   <div class="ctl">
     <button id="prev" type="button" aria-label="Précédente" data-ico="prev"></button>
     <button id="fPlay" type="button" aria-label="Lecture ou pause"></button>
@@ -475,6 +494,7 @@ new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetH
 <script src="more.js"></script>
 <script src="ui.js"></script>
 <script src="v7.js"></script>
+<script src="v8.js"></script>
 <script>
 // libère la place prise par les anciens enregistrements
 try { indexedDB.deleteDatabase('webradio'); } catch {}

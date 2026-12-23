@@ -21,11 +21,14 @@ $('search').addEventListener('submit', () => genre = '');
 
 /* consommation estimée d'après le débit et le temps d'écoute */
 let usage = store.get('usage', {});
+let session = 0;                 // depuis l'ouverture de l'appli
 const kbps = s => s.bitrate || +(s.url_resolved.match(/(320|192|128|96|64|48|32)/)?.[1] ?? 128);
 const today = () => new Date().toLocaleDateString('sv');   // AAAA-MM-JJ, heure locale
 const size = mb => mb >= 1000 ? (mb / 1000).toFixed(2).replace('.', ',') + ' Go' : (mb && mb < 10 ? mb.toFixed(1).replace('.', ',') : Math.round(mb)) + ' Mo';
 function showUsage(){
   const day = today(), month = day.slice(0, 7);
+  $('dataSession').textContent = size(session);
+  $('fData').textContent = session ? `Session : environ ${size(session)}` : '';
   $('dataDay').textContent = size(usage[day] || 0);
   $('dataMonth').textContent = size(Object.entries(usage).reduce((t, [d, mb]) => d.startsWith(month) ? t + mb : t, 0));
 }
@@ -36,6 +39,7 @@ setInterval(() => {
   const mb = [main, cover, pending].reduce((t, p) => p && !p.audio.paused ? t + kbps(p.station) * seconds / 8000 : t, 0);
   if (!mb) return;
   const day = today(); usage[day] = (usage[day] || 0) + mb;
+  session += mb;
   usage = Object.fromEntries(Object.entries(usage).sort().slice(-62));
   store.set('usage', usage); showUsage();
 }, 5000);
