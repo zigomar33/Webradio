@@ -31,6 +31,10 @@ form button{background:var(--acc);border-color:var(--acc);color:#fff;font-weight
 .tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:14px -14px 0;padding:2px 14px}
 .tabs button{flex:none;border-radius:99px;padding:6px 16px;min-height:38px;color:var(--mut)}
 .tabs .on{background:var(--txt);border-color:var(--txt);color:var(--bg);font-weight:600}
+#add{display:flex;flex-direction:column;margin-top:12px}
+#add button{grid-column:auto;grid-row:auto}
+#song,#left{font-size:.85rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#left{color:var(--acc)}
 #msg{color:var(--mut);margin:12px 2px}
 #msg:empty{margin:0 0 12px}
 ul{list-style:none;margin:0;padding:0}
@@ -87,17 +91,26 @@ details[open] summary::after{content:" ▾"}
     <button id="tabFav" type="button">★ Favoris</button>
   </div>
 </header>
-<main><p id="msg"></p><ul id="list"></ul></main>
+<main><form id="add" hidden novalidate>
+  <input id="addName" placeholder="Nom de la radio">
+  <input id="addUrl" type="url" placeholder="https://adresse-du-flux">
+  <button>Ajouter aux favoris</button>
+</form><p id="msg"></p><ul id="list"></ul></main>
 
 <div id="player"><div>
   <div class="main">
-    <div class="title"><b id="now">Choisis une radio</b><div id="status"></div></div>
+    <div class="title"><b id="now">Choisis une radio</b><div id="song"></div><div id="status"></div><div id="left"></div></div>
     <button id="pub" type="button">🚫 Pub !</button>
     <button id="toggle" type="button" aria-label="Lecture ou pause"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
   </div>
   <details>
   <summary>Volume et réglages</summary>
   <div class="row">🔈 <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume"> 🔊</div>
+  <div class="row">
+    <label>Minuterie de sommeil <select id="sleep">
+      <option value="0">désactivée</option><option value="15">15 min</option>
+      <option value="30">30 min</option><option value="60">60 min</option></select></label>
+  </div>
   <div class="row">
     <label>Retour après <select id="delay">
       <option value="60">1 min</option><option value="120" selected>2 min</option>
@@ -190,6 +203,7 @@ function render(){
   $('tabSel').classList.toggle('on', view === 'sel');
   $('tabRes').classList.toggle('on', view === 'res');
   $('tabFav').classList.toggle('on', view === 'fav');
+  $('add').hidden = view !== 'fav';
   const items = {sel:PRESETS, fav:favs, res:results}[view];
   $('msg').textContent = items.length ? '' : (view === 'fav' ? 'Aucun favori : touche ☆ à côté d’une radio.' : 'Aucune radio trouvée.');
   $('list').replaceChildren(...items.map(s => {
@@ -249,7 +263,7 @@ function show(station){
 function play(station){
   stopTimers(); close(cover); close(pending); cover = pending = null;
   $('pub').textContent = '🚫 Pub !';
-  if (!station.stationuuid.startsWith('p-'))
+  if (!/^[pm]-/.test(station.stationuuid))
     api('/json/url/' + station.stationuuid).catch(() => {}); // compte l'écoute dans l'annuaire
   const wait = +$('preroll').value;
   if (main && !main.audio.paused && wait) {
@@ -309,6 +323,7 @@ const works = url => new Promise(done => {
 const norm = n => n.normalize('NFD').toLowerCase().replace(/[^a-z0-9]/g, '');
 
 async function candidates(s){
+  if (s.stationuuid.startsWith('m-')) return [];
   const p = new URLSearchParams({hidebroken:true, is_https:true, order:'clickcount', reverse:true, limit:30});
   if (s.stationuuid.startsWith('p-')) {
     p.set('name', s.name);
@@ -365,8 +380,8 @@ if (refuge && fixes[refuge.stationuuid]) refuge.url_resolved = fixes[refuge.stat
 <script>
 new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetHeight + 16 + 'px').observe($('player'));
 </script>
+<script src="extras.js"></script>
 <script>
-render();
 // libère la place prise par les anciens enregistrements
 try { indexedDB.deleteDatabase('webradio'); } catch {}
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
