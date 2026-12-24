@@ -101,6 +101,7 @@ nav .on{color:var(--acc);font-weight:600}
 .chips .on{background:var(--txt);color:var(--bg);font-weight:600}
 #art img.jacket{padding:0;object-fit:cover}
 #fData{color:var(--mut)}
+li.sep{background:none;box-shadow:none;padding:8px 4px 0;font-weight:700;font-size:1.1rem}
 .help details{padding:14px 0}
 .help summary{cursor:pointer}
 .help p{color:var(--mut);margin:8px 0 0}

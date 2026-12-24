@@ -57,7 +57,7 @@ try:
         card = lambda g, name: g.locator('#list li', has=g.locator('b', has_text=name)).first
 
         c, g = new_page()
-        check('22 radios dans la sélection', g.locator('#list li').count() == 22)
+        check('27 radios dans la sélection', g.locator('#list li:not(.sep)').count() == 27)
         card(g, 'FIP').locator('.info').click()
         check('lecture démarre', until(g, 'playing() && main.audio.currentTime > 0.5'))
         check('titre affiché', until(g, "$('song').textContent === 'Artiste – Titre'"))
@@ -114,10 +114,14 @@ try:
         check('pas de bouton Pub sans publicité', not g.locator('#pub').is_visible())
         g.locator('#chips button', has_text='Jazz').click()
         check('filtre Jazz', until(g, "$('list').textContent.includes('Résultat Jazz')"))
-        g.locator('#chips button', has_text='Tout').click(); check('retour à la sélection', g.locator('#list li').count() == 22)
+        g.locator('#chips button', has_text='Tout').click(); check('retour à la sélection', g.locator('#list li:not(.sep)').count() == 27)
         g.fill('#q', 'jazz'); check('résultats pendant la frappe', until(g, "view === 'res' && $('list').textContent.includes('Résultat Jazz')"))
         g.fill('#q', ''); check('champ vidé : accueil', until(g, "view === 'sel'"))
         g.click('#filter'); check('choix du pays', g.locator('#country').is_visible())
+        g.select_option('#country', 'GB')
+        check('pays parcouru sans rien taper', until(g, "view === 'res' && $('list').textContent.includes('Résultat Jazz')"))
+        g.locator('#chips button', has_text='Tout').click()
+        check('titre International', g.locator('#list li.sep').inner_text() == 'International')
 
         wait(g, 5500); g.click('#navSet'); check('données repliées', not g.locator('#dataSession').is_visible())
         g.click('text=Données utilisées'); check('données de la session', g.inner_text('#dataSession') != '0 Mo')
@@ -149,7 +153,7 @@ try:
         with g.expect_navigation(): g.click('#upgrade')
         check('mise à jour en un bouton', js(g, 'typeof upgrade') == 'function')
         c.set_offline(True); g.reload()
-        check('ouverture hors ligne', g.locator('#list li').count() == 22); c.close()
+        check('ouverture hors ligne', g.locator('#list li:not(.sep)').count() == 27); c.close()
 
         check('aucune erreur JavaScript : ' + '; '.join(errors), not errors)
         browser.close()

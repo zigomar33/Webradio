@@ -24,6 +24,7 @@ const store = {
 /* stations */
 const RF = 'https://icecast.radiofrance.fr/', SOMA = 'https://ice2.somafm.com/';
 const preset = (name, url, tags) => ({stationuuid:'p-' + name, name, url_resolved:url, tags, favicon:'', hls:0});
+const intl = (name, url, tags) => ({...preset(name, url, tags), intl:true});
 const rf = (name, id, tags) => preset(name, `${RF}${id}-midfi.mp3?id=radiofrance`, tags);
 const PRESETS = [
   rf('FIP','fip','éclectique'), rf('FIP Jazz','fipjazz','jazz'), rf('FIP Rock','fiprock','rock'),
@@ -41,10 +42,15 @@ const PRESETS = [
   preset('RFM','https://stream.rfm.fr/rfm.mp3','pop'),
   preset('NRJ','https://cdn.nrjaudio.fm/audio1/fr/30001/mp3_128.mp3','hits'),
   preset('Nostalgie','https://streaming.nrjaudio.fm/oug7girb92oc','années 60-80'),
-  preset('Skyrock','https://icecast.skyrock.net/s/natio_mp3_128k','rap, R&B')
+  preset('Skyrock','https://icecast.skyrock.net/s/natio_mp3_128k','rap, R&B'),
+  intl('KEXP','https://kexp.streamguys1.com/kexp160.aac','États-Unis · indé, éclectique'),
+  intl('WFMU','https://stream0.wfmu.org/freeform-128k','États-Unis · libre, curieux'),
+  intl('BBC World Service','https://stream.live.vc.bbcmedia.co.uk/bbc_world_service','Royaume-Uni · info'),
+  intl('NTS 1','https://stream-relay-geo.ntslive.net/stream','Royaume-Uni · underground'),
+  intl('Classic FM','https://media-ice.musicradio.com/ClassicFMMP3','Royaume-Uni · classique')
 ];
 // radios sans publicité : le bouton « Pub ! » est inutile
-const AD_FREE = /(radiofrance\.fr|radioparadise\.com|somafm\.com|radiomeuh)/;
+const AD_FREE = /(radiofrance\.fr|radioparadise\.com|somafm\.com|radiomeuh|kexp|wfmu)/;
 const hasAds = s => !AD_FREE.test(s.url_resolved);
 const slim = s => ({stationuuid:s.stationuuid, name:s.name, url_resolved:s.url_resolved,
   favicon:s.favicon, tags:s.tags, codec:s.codec, bitrate:s.bitrate, hls:s.hls});

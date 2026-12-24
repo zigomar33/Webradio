@@ -98,7 +98,9 @@ function render(){
     const empty = {sel:'', res:'Aucune radio trouvée.', fav:'Aucun favori : touche l’étoile à côté d’une radio.',
       like:'Aucun titre : touche le cœur pendant un morceau.', hist:'Aucun titre entendu pour l’instant.'};
     message(items.length ? '' : empty[view]);
-    $('list').replaceChildren(...items.map(songs ? songCard : stationCard));
+    const cards = items.map(songs ? songCard : stationCard);
+    if (view === 'sel') cards.splice(PRESETS.findIndex(s => s.intl), 0, el('li', {className:'sep', textContent:'International'}));
+    $('list').replaceChildren(...cards);
   }
   paint();
 }
@@ -133,7 +135,9 @@ async function search(){
   const ask = more => api('/json/stations/search?' + query({...extra, ...more}));
   try {
     // le texte saisi est cherché dans les noms et dans les genres
+    // sans texte ni genre : les radios les plus écoutées du pays choisi
     const found = genre ? await ask({tag:GENRES[genre]})
+      : !term ? await ask({})
       : (await Promise.all([ask({name:term}), ask({tag:term.toLowerCase()})])).flat()
           .filter((s, i, all) => all.findIndex(o => o.stationuuid === s.stationuuid) === i);
     if (request !== searchRequest) return;   // une recherche plus récente est partie
@@ -313,7 +317,7 @@ function typed(){
 }
 $('q').oninput = () => { clearTimeout(typing); typing = setTimeout(typed, 400); };
 $('search').onsubmit = e => { e.preventDefault(); $('q').blur(); typed(); };
-$('country').onchange = () => { if (view === 'res') search(); };
+$('country').onchange = () => { if (view === 'sel' || view === 'res') search(); };
 $('add').onsubmit = addManual;
 $('vol').oninput = () => { main.audio.volume = aux.audio.volume = volume(); };
 $('sleep').onchange = () => setSleep(+$('sleep').value);
