@@ -10,6 +10,7 @@ let wanted = false;       // l'utilisateur veut entendre la radio
 let status = last ? 'Appuie sur lecture pour reprendre' : '';
 let tries = 0, stuck = 0, lastTime = -1, nextTry = 0;
 let sleepAt = 0;
+let cutAt = 0;             // heure d'une coupure venue du téléphone (appel, autre appli)
 
 const volume = () => +$('vol').value;
 const onAir = () => (auxRole === 'cover' ? aux : main).station;
@@ -171,6 +172,17 @@ function watch(){
   reconnect();
 }
 
+/* après un appel ou une autre interruption : relance du direct au retour dans l'appli.
+   Pas en arrière-plan, pour ne pas couper le son d'une autre appli. */
+function resume(){
+  if (!cutAt || document.hidden) return;
+  const recent = Date.now() - cutAt < 30 * 60000;
+  cutAt = 0;
+  if (!recent || !wanted || !main.station) return;
+  if (main.audio.paused) { resetWatch(); load(main, main.station, main.audio.muted); setStatus('Reprise…'); }
+  if (auxRole === 'cover' && aux.audio.paused) load(aux, aux.station, false);
+}
+
 /* minuterie de sommeil */
 function setSleep(minutes){
   sleepAt = minutes ? Date.now() + minutes * 60000 : 0;
@@ -222,8 +234,17 @@ for (const p of [main, aux]) {
   a.setAttribute('x-webkit-airplay', 'allow');
   document.body.append(a);
   const mine = () => a === main.audio;
-  a.addEventListener('playing', () => { if (mine() && !tries && (status === 'Connexion…' || status === 'En pause')) status = ''; paint(); });
-  a.addEventListener('pause', () => paint());
+  a.addEventListener('playing', () => { if (p === (auxRole === 'cover' ? aux : main)) cutAt = 0;
+    if (mine() && !tries && ['Connexion…', 'En pause', 'Interrompue', 'Reprise…'].includes(status)) status = '';
+    paint();
+  });
+  a.addEventListener('pause', () => {
+    // coupure non demandée : ni pause volontaire, ni fin ou erreur de flux
+    if (wanted && p === (auxRole === 'cover' ? aux : main) && p.station && a.paused && !a.ended && !a.error) {
+      cutAt = Date.now(); status = 'Interrompue';
+    }
+    paint();
+  });
   a.addEventListener('error', () => { if (a.getAttribute('src') && mine()) setStatus(`Flux illisible : ${main.station?.name}`); });
   a.addEventListener('timeupdate', () => { if (ad && Date.now() >= ad) endAd(); });
 }
@@ -231,4 +252,6 @@ setInterval(deadlines, 1000);
 setInterval(watch, 3000);
 setInterval(countData, 5000);
 addEventListener('online', () => { tries = 0; nextTry = 0; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) deadlines(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { deadlines(); resume(); } });
+addEventListener('focus', resume);
+addEventListener('pageshow', resume);

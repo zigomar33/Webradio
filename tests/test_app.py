@@ -66,6 +66,13 @@ try:
         check('le même lecteur est réutilisé', js(g, 'main.audio === window.first'))
         g.click('#toggle'); wait(g, 300); check('pause', js(g, '!playing() && !wanted'))
         g.click('#toggle'); check('reprise', until(g, 'playing()'))
+        js(g, 'main.audio.pause()'); wait(g, 500)
+        check('coupure extérieure signalée', js(g, "!playing() && wanted && status === 'Interrompue'"))
+        js(g, "dispatchEvent(new Event('focus'))")
+        check('reprise automatique au retour', until(g, "playing() && status === ''"))
+        g.click('#toggle'); wait(g, 300); js(g, "dispatchEvent(new Event('focus'))"); wait(g, 800)
+        check('pas de reprise après une pause volontaire', js(g, '!playing()'))
+        g.click('#toggle'); until(g, 'playing()')
 
         check('pas de bouton Pub sur FIP Jazz', not g.locator('#pub').is_visible())
         card(g, 'Europe 1').locator('.info').click()
