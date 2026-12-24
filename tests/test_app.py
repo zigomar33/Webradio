@@ -142,7 +142,10 @@ try:
 
         # hors ligne et mise à jour
         c, g = new_page(workers='allow'); js(g, 'navigator.serviceWorker.ready.then(() => 1)'); wait(g, 1500)
-        g.click('#navSet')
+        g.click('#navSet'); wait(g, 800)
+        check('pas de bouton si à jour', not g.locator('#upgrade').is_visible())
+        js(g, "document.querySelector('.version').textContent = 'Version 0', checkUpdate()")
+        check('bouton si nouvelle version', until(g, "!$('upgradeBox').hidden"))
         with g.expect_navigation(): g.click('#upgrade')
         check('mise à jour en un bouton', js(g, 'typeof upgrade') == 'function')
         c.set_offline(True); g.reload()

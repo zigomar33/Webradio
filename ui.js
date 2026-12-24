@@ -145,6 +145,7 @@ async function search(){
 }
 
 function go(next){
+  if (next === 'set') checkUpdate();
   view = next; sorting = false; message(''); scrollTo(0, 0); render();
 }
 
@@ -234,6 +235,16 @@ function applyTheme(){
   }));
 }
 
+// le bouton n'apparaît que si le sw.js en ligne annonce une autre version que celle affichée
+async function checkUpdate(){
+  try {
+    const r = await fetch('sw.js', {cache:'no-store'});
+    const online = r.ok && (await r.text()).match(/webradio-v([\d.]+)/)?.[1];
+    if (online) $('upgradeBox').hidden = document.querySelector('.version').textContent === `Version ${online}`;
+  } catch {}   // hors ligne : on laisse tel quel
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+
 // retélécharge tous les fichiers sans passer par le cache, puis recharge
 async function upgrade(){
   const b = $('upgrade');
@@ -317,3 +328,4 @@ new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetH
 
 applyTheme(); showUsage(); render(); loadLogos();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+checkUpdate();
