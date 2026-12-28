@@ -152,3 +152,6 @@ h2{font-size:1.1rem;margin:18px 4px 10px}
 @media (prefers-reduced-motion:reduce){.on-air li.playing .info b::after,.on-air .tile.playing::before{animation:none}}
 .group .line>span:has(>button){display:flex;gap:8px}
 .group .line>span>button{padding:8px 10px}
+/* texte agrandi : les lignes des réglages passent à la ligne au lieu de déborder */
+.group label,.group .line{flex-wrap:wrap}
+.group .line>span{flex-wrap:wrap}
