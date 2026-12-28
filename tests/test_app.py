@@ -172,8 +172,13 @@ try:
         check('autre adresse trouvée et mémorisée', until(g, f"playing() && fixes['p-Radio Meuh']?.url === '{ALT}' && tries === 0", 90000))
         dead.clear()
 
-        # statistiques, économie de données, alerte, sauvegarde
-        g.click('#navSet'); g.click('text=Statistiques d’écoute')
+        # journal des problèmes, statistiques, économie de données, alerte, sauvegarde
+        g.click('#navSet'); g.click('text=Journal des problèmes')
+        check('journal : reconnexion notée', 'reconnexion' in g.inner_text('#journal') and 'Radio Meuh' in g.inner_text('#journal'))
+        c.grant_permissions(['clipboard-read', 'clipboard-write']); g.click('#copyLog'); wait(g, 300)
+        check('journal copié', 'Webradio Version' in js(g, 'navigator.clipboard.readText()')); g.click('#toast')
+        g.click('#clearLog'); check('journal effacé', g.inner_text('#journal') == 'Rien pour l’instant')
+        g.click('text=Statistiques d’écoute')
         check('statistiques', g.locator('#topRadios b').count() >= 1 and g.locator('#topArtists b').count() >= 1)
         g.click('text=Données utilisées'); g.select_option('#eco', 'on')
         check('économie : flux léger', js(g, "urlOf(PRESETS[0]).includes('fip-lofi') && urlOf(PRESETS.find(s => s.name === 'Radio Paradise')).endsWith('aac-64')"))

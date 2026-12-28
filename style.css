@@ -155,3 +155,4 @@ h2{font-size:1.1rem;margin:18px 4px 10px}
 /* texte agrandi : les lignes des réglages passent à la ligne au lieu de déborder */
 .group label,.group .line{flex-wrap:wrap}
 .group .line>span{flex-wrap:wrap}
+#journal{max-height:240px;overflow:auto;margin:0;padding:8px 0;font-size:.75rem;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}

@@ -57,15 +57,20 @@
     <div id="topRadios"></div><div id="topArtists"></div>
     <div class="line"><button id="resetStats" type="button">Remettre à zéro</button></div>
   </details>
+  <details class="group fold"><summary>Journal des problèmes</summary>
+    <pre id="journal"></pre>
+    <div class="line"><button id="copyLog" type="button">Copier</button><button id="clearLog" type="button">Effacer</button></div>
+  </details>
   <div class="group">
     <div class="line">Sauvegarde <span><button id="backup" type="button">Enregistrer</button> <button id="restore" type="button">Restaurer</button></span></div>
     <input id="restoreFile" type="file" accept=".json,application/json" hidden>
   </div>
   <div class="group" id="upgradeBox" hidden><button id="upgrade" type="button">Mettre à jour l’appli</button></div>
-  <p class="version">Version 2.8</p>
+  <p class="version">Version 2.9</p>
   <details class="group fold help"><summary>Aide</summary>
     <details><summary>Gestes</summary><p>Appui long sur une tuile : favori, ordre, refuge. Sur le petit lecteur, glisse vers le haut pour l’agrandir, sur les côtés pour changer de radio. Vers le bas pour refermer le grand lecteur.</p></details>
     <details><summary>Économie de données</summary><p>Elle utilise un flux plus léger sur les radios de Radio France et Radio Paradise. Les autres ne changent pas. L’alerte compte toute l’écoute, Wi-Fi compris.</p></details>
+    <details><summary>Journal des problèmes</summary><p>Il note les coupures et les erreurs, avec le modèle de navigateur. Il reste sur ton téléphone tant que tu ne le copies pas.</p></details>
     <details><summary>Sauvegarde</summary><p>Enregistre favoris, titres et réglages dans un fichier, à garder hors de l’appli. « Restaurer » les remet en place.</p></details>
     <details><summary>La radio refuge</summary><p>C’est la station écoutée pendant les pubs des autres. FIP est choisie au départ. Pour la changer, touche ⋯ à côté d’une radio.</p></details>
     <details><summary>Le bouton « Pub ! »</summary><p>Il apparaît seulement sur les radios avec publicité. Il coupe la radio en cours, joue la radio refuge, puis revient tout seul après la durée réglée ci-dessus. « Revenir » permet de revenir avant.</p></details>

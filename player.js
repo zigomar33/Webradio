@@ -26,6 +26,7 @@ function stop(p){
 
 function start(p){
   p.audio.play().catch(e => {
+    if (e.name !== 'AbortError') log(`Lecture refusée (${e.name})`);
     if (p === main && e.name === 'NotAllowedError') setStatus('Appuie sur lecture');
   });
 }
@@ -60,6 +61,7 @@ function remember(station){
 function play(station, {direct = false} = {}){
   if (playing() && !auxRole && main.station.stationuuid === station.stationuuid) return;
   cancelAux();
+  log(`Lecture : ${station.name}`);
   wanted = true; resetWatch(); remember(station);
   const wait = direct ? 0 : +$('preroll').value;
   if (wait && playing()) {
@@ -83,6 +85,7 @@ function promote(){
 }
 
 function pause(){
+  log('Pause demandée');
   wanted = false; cancelAux(); main.audio.pause();
   setStatus('En pause');
 }
@@ -104,6 +107,7 @@ function pubButton(){
   if (!main.station || auxRole || !playing()) return;
   const other = s => s && s.stationuuid !== main.station.stationuuid;
   const backup = [refuge, ...favs].find(other);
+  log('Bouton Pub');
   main.audio.muted = true;
   ad = Date.now() + $('delay').value * 1000;
   if (backup) {
@@ -130,6 +134,7 @@ function reconnect(){
   if (tries >= 2) noLow.add(station.stationuuid);
   nextTry = Date.now() + Math.min(tries * 5000, 30000);
   load(main, station, muted);
+  log(`Flux muet, reconnexion (essai ${tries}) : ${station.name}`);
   setStatus(`Reconnexion (essai ${tries})…`);
 }
 
@@ -145,6 +150,7 @@ async function tryAlternative(){
       swap = {station, url:next, before:fixes[station.stationuuid]};
       fixes[station.stationuuid] = {url:next};   // gardée seulement si elle joue
       reconnect();
+      log(`Essai d’une autre adresse : ${station.name}`);
       setStatus('Flux muet : essai d’une autre adresse…');
     }
   } catch {}
@@ -181,6 +187,7 @@ function resume(){
   const recent = Date.now() - cutAt < 30 * 60000;
   cutAt = 0;
   if (!recent || !wanted || !main.station) return;
+  if (main.audio.paused) log('Reprise après coupure');
   if (main.audio.paused) { resetWatch(); load(main, main.station, main.audio.muted); setStatus('Reprise…'); }
   if (auxRole === 'cover' && aux.audio.paused) load(aux, aux.station, false);
 }
@@ -239,7 +246,11 @@ function countData(){
 }
 
 /* échéances : vérifiées chaque seconde et au retour à l'écran (minuteurs ralentis en arrière-plan) */
+let beat = Date.now();
 function deadlines(){
+  const gap = Date.now() - beat;
+  beat = Date.now();
+  if (gap > 20000 && wanted) log(`Appli endormie par le téléphone pendant ${Math.round(gap / 1000)} s`);
   if (pendingAt && Date.now() >= pendingAt) promote();
   if (ad && Date.now() >= ad) endAd();
   sleepTick();
@@ -258,16 +269,22 @@ for (const p of [main, aux]) {
     // coupure non demandée : ni pause volontaire, ni fin ou erreur de flux
     if (wanted && p === (auxRole === 'cover' ? aux : main) && p.station && a.paused && !a.ended && !a.error) {
       cutAt = Date.now(); status = 'Interrompue';
+      log('Coupure par le téléphone');
     }
     paint();
   });
-  a.addEventListener('error', () => { if (a.getAttribute('src') && mine()) setStatus(`Flux illisible : ${main.station?.name}`); });
+  a.addEventListener('error', () => { if (a.getAttribute('src') && mine()) log(`Flux illisible (code ${a.error?.code}) : ${main.station?.name}`);
+    if (a.getAttribute('src') && mine()) setStatus(`Flux illisible : ${main.station?.name}`); });
   a.addEventListener('timeupdate', () => { if (ad && Date.now() >= ad) endAd(); });
 }
 setInterval(deadlines, 1000);
 setInterval(watch, 3000);
 setInterval(countData, 5000);
-addEventListener('online', () => { tries = 0; nextTry = 0; });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { deadlines(); resume(); } });
+addEventListener('online', () => { log('Réseau revenu'); tries = 0; nextTry = 0; });
+addEventListener('offline', () => log('Réseau perdu'));
+document.addEventListener('visibilitychange', () => {
+  if (wanted) log(document.hidden ? 'Écran éteint ou appli quittée' : `Retour dans l’appli (${playing() ? 'le son joue' : 'son arrêté'})`);
+  if (!document.hidden) { deadlines(); resume(); }
+});
 addEventListener('focus', resume);
 addEventListener('pageshow', resume);

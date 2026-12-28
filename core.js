@@ -105,3 +105,14 @@ async function candidates(s){
     .filter(c => norm(c.name) === norm(s.name));
   return [...own, ...same].filter(c => !c.hls && c.url_resolved?.startsWith('https://'));
 }
+
+/* journal des problèmes : gardé sur le téléphone, envoyé seulement si tu le copies */
+let journal = store.get('journal', []);
+if (!Array.isArray(journal)) journal = [];
+function log(what){
+  const when = new Date().toLocaleString('fr-FR', {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+  journal = [...journal, `${when} ${document.hidden ? '[en fond] ' : ''}${what}`].slice(-200);
+  store.set('journal', journal);
+}
+addEventListener('error', e => log(`Erreur de l’appli : ${e.message}`));
+addEventListener('unhandledrejection', e => log(`Erreur de l’appli : ${e.reason?.message ?? e.reason}`));

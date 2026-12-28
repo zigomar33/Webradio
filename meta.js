@@ -55,7 +55,7 @@ if ('mediaSession' in navigator) {
   const actions = {previoustrack:() => zap(-1), nexttrack:() => zap(1),
     play:() => { if (!playing()) toggle(); }, pause:() => { if (playing()) pause(); }};
   for (const [name, action] of Object.entries(actions))
-    try { navigator.mediaSession.setActionHandler(name, action); } catch {}
+    try { navigator.mediaSession.setActionHandler(name, () => { log(`Commande écran verrouillé : ${name}`); action(); }); } catch {}
 }
 setInterval(refreshSong, 20000);
 

@@ -146,7 +146,7 @@ async function search(){
 }
 
 function go(next){
-  if (next === 'set') { checkUpdate(); showStats(); }
+  if (next === 'set') { checkUpdate(); showStats(); showLog(); }
   view = next; message(''); scrollTo(0, 0); render();
 }
 
@@ -320,6 +320,18 @@ function showStats(){
   }
 }
 
+/* journal : le plus récent en haut */
+const report = () => [`Webradio ${document.querySelector('.version').textContent}`, navigator.userAgent,
+  matchMedia('(display-mode: standalone)').matches ? 'Appli installée' : 'Dans le navigateur', ...[...journal].reverse()].join('\n');
+function showLog(){ text('journal', journal.length ? [...journal].reverse().join('\n') : 'Rien pour l’instant'); }
+async function copyLog(){
+  try { await navigator.clipboard.writeText(report()); toast('Journal copié : colle-le dans la conversation'); }
+  catch {   // presse-papiers refusé : on sélectionne le texte à la main
+    $('journal').textContent = report(); getSelection().selectAllChildren($('journal'));
+    toast('Copie impossible : le texte est sélectionné, copie-le');
+  }
+}
+
 /* sauvegarde : un fichier avec tout ce qui est à toi */
 const SAVED = ['favs','recents','refuge','last','fixes','likes','hist','usage','stats','accent','theme','textsize','delay','preroll','eco','cap'];
 async function backup(){
@@ -423,6 +435,7 @@ const clicks = {
   clear:() => { hist = []; store.set('hist', hist); render(); },
   upgrade, backup, restore:() => $('restoreFile').click(),
   resetStats:() => { stats = {radios:{}, artists:{}}; store.set('stats', stats); showStats(); },
+  copyLog, clearLog:() => { journal = []; store.set('journal', journal); showLog(); },
   toast:() => { $('toast').hidden = true; },
   openFull, fClose:() => closeLayer('full'),
   fSleep:() => { const steps = [0, 15, 30, 60]; setSleep(steps[(steps.indexOf(+$('sleep').value) + 1) % steps.length]); paint(); },
