@@ -60,6 +60,7 @@ try:
         check('27 radios dans la sélection', g.locator('#list li:not(.sep)').count() == 27)
         card(g, 'FIP').locator('.info').click()
         check('lecture démarre', until(g, 'playing() && main.audio.currentTime > 0.5'))
+        check('image pour l’écran verrouillé', until(g, "navigator.mediaSession.metadata?.artwork.length > 0"))
         check('titre affiché', until(g, "$('song').textContent === 'Artiste – Titre'"))
         element = js(g, 'window.first = main.audio, 1')
         card(g, 'FIP Jazz').locator('.info').click(); wait(g, 500)

@@ -44,18 +44,41 @@ function songChanged(){
   announce(); paint(); refreshSong();
 }
 
+// écran verrouillé : une image dans tous les cas (pochette, sinon logo assez grand, sinon icône de l'appli)
+const APP_ART = [192, 512].map(n => ({src:new URL(`icon-${n}.png`, location.href).href, sizes:`${n}x${n}`, type:'image/png'}));
+const bigLogos = {};   // logo -> assez grand pour l'écran verrouillé ?
+function lockArt(station){
+  if (songArt) return [{src:songArt}];
+  const logo = logoOf(station);
+  if (!logo.startsWith('https://')) return APP_ART;
+  if (!(logo in bigLogos)) {
+    bigLogos[logo] = false;
+    const img = new Image();
+    img.onload = () => { if (img.naturalWidth >= 128) { bigLogos[logo] = true; announce(); } };
+    img.src = logo;
+  }
+  return bigLogos[logo] ? [{src:logo}] : APP_ART;
+}
+
 function announce(){
   const station = onAir();
   if (!station || !('mediaSession' in navigator)) return;
   navigator.mediaSession.metadata = new MediaMetadata({title:song || station.name,
-    artist:song ? station.name : 'Webradio', artwork:songArt ? [{src:songArt}] : []});
+    artist:song ? station.name : 'Webradio', artwork:lockArt(station)});
 }
 
-if ('mediaSession' in navigator) {
+/* boutons de l'écran verrouillé. L'iPhone affiche -10 s / +10 s à la place de précédent / suivant
+   si les commandes ne sont pas posées une fois le son lancé : on les repose à chaque démarrage. */
+function setControls(){
   const actions = {previoustrack:() => zap(-1), nexttrack:() => zap(1),
-    play:() => { if (!playing()) toggle(); }, pause:() => { if (playing()) pause(); }};
+    play:() => { if (!playing()) toggle(); }, pause:() => { if (playing()) pause(); },
+    seekbackward:null, seekforward:null, seekto:null};
   for (const [name, action] of Object.entries(actions))
-    try { navigator.mediaSession.setActionHandler(name, () => { log(`Commande écran verrouillé : ${name}`); action(); }); } catch {}
+    try { navigator.mediaSession.setActionHandler(name, action && (() => { log(`Commande écran verrouillé : ${name}`); action(); })); } catch {}
+}
+if ('mediaSession' in navigator) {
+  setControls();
+  for (const p of [main, aux]) p.audio.addEventListener('playing', () => { setControls(); announce(); });
 }
 setInterval(refreshSong, 20000);
 
