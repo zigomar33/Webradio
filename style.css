@@ -120,3 +120,6 @@ h2{font-size:1.1rem;margin:18px 4px 10px}
 .help p{margin-bottom:0}
 /* titres et noms très longs : deux lignes au plus, puis « … » */
 #fName,#fSong,#carName,#carSong,li div.info b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+/* pas de zoom au pincement ni au double appui */
+*{touch-action:pan-x pan-y}
+#vol{touch-action:none}

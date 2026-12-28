@@ -333,3 +333,5 @@ new ResizeObserver(() => document.body.style.paddingBottom = $('player').offsetH
 applyTheme(); showUsage(); render(); loadLogos();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 checkUpdate();
+// Safari ignore user-scalable=no : on bloque aussi le geste de pincement
+document.addEventListener('gesturestart', e => e.preventDefault());
