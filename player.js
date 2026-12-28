@@ -126,7 +126,9 @@ let searching = false, swap = null;
 
 function reconnect(){
   const station = main.station, muted = main.audio.muted;
-  tries++; stuck = 0; nextTry = Date.now() + Math.min(tries * 5000, 30000);
+  tries++; stuck = 0;
+  if (tries >= 2) noLow.add(station.stationuuid);
+  nextTry = Date.now() + Math.min(tries * 5000, 30000);
   load(main, station, muted);
   setStatus(`Reconnexion (essai ${tries})…`);
 }
@@ -208,11 +210,24 @@ function sleepTick(){
 
 /* consommation estimée d'après le débit et le temps d'écoute */
 let usage = store.get('usage', {}), session = 0, lastTick = Date.now();
-const kbps = s => s.bitrate || +(urlOf(s).match(/(320|192|128|96|64|48|32)/)?.[1] ?? 128);
+const kbps = s => eco && lowUrl(s) ? (lowUrl(s).includes('lofi') ? 32 : 64) : s.bitrate || +(urlOf(s).match(/(320|192|128|96|64|48|32)/)?.[1] ?? 128);
 const today = () => new Date().toLocaleDateString('sv');   // AAAA-MM-JJ, heure locale
+let stats = store.get('stats', {});
+stats = {radios:{...stats?.radios}, artists:{...stats?.artists}};
+function countArtist(title){
+  const [artist, rest] = title.split(' – ');
+  if (!rest) return;
+  stats.artists[artist] = (stats.artists[artist] || 0) + 1;
+  store.set('stats', stats);
+}
 function countData(){
   const now = Date.now(), seconds = Math.min((now - lastTick) / 1000, 60);
   lastTick = now;
+  const heard = auxRole === 'cover' ? aux : main;
+  if (heard.station && !heard.audio.paused && !heard.audio.error) {
+    stats.radios[heard.station.name] = (stats.radios[heard.station.name] || 0) + seconds;
+    store.set('stats', stats);
+  }
   const mb = [main, aux].reduce((t, p) => p.station && !p.audio.paused && !p.audio.error ? t + kbps(p.station) * seconds / 8000 : t, 0);
   if (!mb) return;
   session += mb;
@@ -220,6 +235,7 @@ function countData(){
   usage = Object.fromEntries(Object.entries(usage).sort().slice(-62));
   store.set('usage', usage);
   showUsage();
+  checkCap();
 }
 
 /* échéances : vérifiées chaque seconde et au retour à l'écran (minuteurs ralentis en arrière-plan) */

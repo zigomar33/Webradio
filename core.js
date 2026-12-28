@@ -67,7 +67,15 @@ const fixes = store.get('fixes', {});   // adresses réparées, par station
 const logos = store.get('logos', {});
 
 // adresse à lire : la réparation éventuelle prime sur l'adresse d'origine
-const urlOf = s => fixes[s.stationuuid]?.url ?? s.url_resolved;
+let eco = store.get('eco', 'off') === 'on';
+const noLow = new Set();   // flux à bas débit qui n'ont pas répondu
+// version à bas débit, quand la radio en propose une connue (Radio France, Radio Paradise)
+const lowUrl = s => {
+  const low = s.url_resolved.replace(/(icecast\.radiofrance\.fr\/\w+)-midfi\.mp3/, '$1-lofi.mp3')
+    .replace('stream.radioparadise.com/aac-320', 'stream.radioparadise.com/aac-64');
+  return low !== s.url_resolved && !noLow.has(s.stationuuid) ? low : '';
+};
+const urlOf = s => fixes[s.stationuuid]?.url ?? ((eco && lowUrl(s)) || s.url_resolved);
 const hlsOf = s => fixes[s.stationuuid] ? false : !!s.hls;
 const logoOf = s => s?.favicon || logos[s?.stationuuid] || '';
 function saveFix(station, url){ fixes[station.stationuuid] = {url}; store.set('fixes', fixes); }

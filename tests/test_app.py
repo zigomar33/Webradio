@@ -90,8 +90,11 @@ try:
         g.click('#navSet'); g.select_option('#preroll', '0'); g.click('#navRadios')
 
         g.click('#love'); g.click('#navSongs'); check('titre aimé ajouté', g.locator('#list li').count() == 1)
-        g.get_by_title('Retirer de la liste').click(); check('titre aimé retiré', g.locator('#list li').count() == 0)
-        g.click('#tabHist'); check('historique', g.locator('#list li').count() >= 1)
+        g.click('#tabLike'); g.get_by_title('Ne plus aimer').click(); check('titre aimé retiré', g.locator('#list li').count() == 0)
+        g.click('#tabAll'); check('historique', g.locator('#list li').count() >= 1)
+        g.get_by_title('Ouvrir dans…').first.click()
+        check('ouvrir un titre ailleurs', g.locator('#services a').count() == 4 and 'spotify' in g.locator('#services a').nth(2).get_attribute('href'))
+        g.click('#songClose'); wait(g, 300); check('menu du titre fermé', not g.locator('#songSheet').is_visible())
         g.click('#clear'); check('historique effacé', g.locator('#list li').count() == 0)
 
         g.click('#navRadios')
@@ -167,7 +170,30 @@ try:
         dead.add('radiomeuh')
         g.click('#navRadios'); card(g, 'Radio Meuh').locator('.info').click()
         check('autre adresse trouvée et mémorisée', until(g, f"playing() && fixes['p-Radio Meuh']?.url === '{ALT}' && tries === 0", 90000))
-        dead.clear(); c.close()
+        dead.clear()
+
+        # statistiques, économie de données, alerte, sauvegarde
+        g.click('#navSet'); g.click('text=Statistiques d’écoute')
+        check('statistiques', g.locator('#topRadios b').count() >= 1 and g.locator('#topArtists b').count() >= 1)
+        g.click('text=Données utilisées'); g.select_option('#eco', 'on')
+        check('économie : flux léger', js(g, "urlOf(PRESETS[0]).includes('fip-lofi') && urlOf(PRESETS.find(s => s.name === 'Radio Paradise')).endsWith('aac-64')"))
+        js(g, "noLow.add(PRESETS[0].stationuuid)")
+        check('économie : repli sur le flux normal', js(g, "urlOf(PRESETS[0]).includes('fip-midfi')"))
+        g.select_option('#eco', 'off')
+        js(g, "usage[today()] = 600"); g.select_option('#cap', '500')
+        check('alerte de données', g.locator('#toast').is_visible()); g.click('#toast')
+        with g.expect_download() as d: g.click('#backup')
+        saved = TMP / 'sauvegarde.json'; d.value.save_as(saved)
+        data = json.loads(saved.read_text())['data']
+        check('sauvegarde complète', len(data['favs']) == 3 and data['theme'] == 'dark' and 'likes' in data)
+        js(g, "favs = []; store.set('favs', favs)")
+        g.on('dialog', lambda x: x.accept())
+        with g.expect_navigation(): g.set_input_files('#restoreFile', str(saved))
+        check('restauration', js(g, 'favs.length === 3'))
+        bad = TMP / 'faux.json'; bad.write_text('{"x":1}')
+        g.set_input_files('#restoreFile', str(bad)); wait(g, 500)
+        check('mauvais fichier refusé', g.locator('#toast').is_visible() and js(g, 'favs.length === 3'))
+        c.close()
 
         # données d'une ancienne version, et données abîmées
         c, g = new_page("localStorage.setItem('favs', JSON.stringify([{stationuuid:'p-FIP',name:'FIP',url_resolved:'https://x.test/f.mp3'}]));"

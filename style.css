@@ -93,9 +93,9 @@ nav .on{color:var(--acc);font-weight:600}
 #carList{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #carList button{min-height:80px;font-size:1.2rem;font-weight:600;border-radius:20px}
 #carList .on{outline:3px solid var(--acc)}
-#sheet{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:flex-end}
-#sheet>div{width:100%;max-width:640px;margin:auto auto 0;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;text-align:center}
-#sheet button{background:var(--soft)}
+.sheet{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:flex-end}
+.sheet>div{width:100%;max-width:640px;margin:auto auto 0;background:var(--card);border-radius:24px 24px 0 0;padding:18px 16px calc(16px + env(safe-area-inset-bottom));display:grid;gap:8px;text-align:center}
+.sheet button{background:var(--soft)}
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:14px -16px 0;padding:2px 16px}
 .chips button{flex:none;min-height:38px;padding:4px 16px;border-radius:99px;box-shadow:var(--shadow)}
 .chips .on{background:var(--txt);color:var(--bg);font-weight:600}
@@ -135,4 +135,20 @@ h2{font-size:1.1rem;margin:18px 4px 10px}
 #backdrop{position:absolute;inset:0 0 35% 0;background:center/cover no-repeat;filter:blur(50px);opacity:.4;pointer-events:none;
   -webkit-mask-image:linear-gradient(#000 40%,transparent);mask-image:linear-gradient(#000 40%,transparent)}
 #full .actions+.actions{margin-top:10px}
-#sheet>div{max-height:92%;overflow-y:auto}
+.sheet>div{max-height:92%;overflow-y:auto}
+.sheet a{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;background:var(--soft);color:var(--txt);text-decoration:none}
+#services{display:grid;gap:8px}
+.group button{background:var(--soft)}
+.group #upgrade{background:none}
+.group #accents button{border:0}
+#toast{position:fixed;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));z-index:30;background:var(--txt);color:var(--bg);box-shadow:0 6px 28px #0004}
+/* égaliseur sur la radio en cours */
+.on-air li.playing .info b::after,.on-air .tile.playing::before{content:"";display:inline-block;width:14px;height:12px;
+  background:repeating-linear-gradient(90deg,var(--acc) 0 3px,transparent 3px 5.5px);
+  -webkit-mask:linear-gradient(#000 0 0) bottom/100% 40% no-repeat;mask:linear-gradient(#000 0 0) bottom/100% 40% no-repeat;animation:eq .9s ease-in-out infinite alternate}
+.on-air li.playing .info b::after{margin-left:8px}
+.on-air .tile.playing::before{position:absolute;top:9px;left:9px}
+@keyframes eq{0%{-webkit-mask-size:100% 30%;mask-size:100% 30%}50%{-webkit-mask-size:100% 100%;mask-size:100% 100%}100%{-webkit-mask-size:100% 55%;mask-size:100% 55%}}
+@media (prefers-reduced-motion:reduce){.on-air li.playing .info b::after,.on-air .tile.playing::before{animation:none}}
+.group .line>span:has(>button){display:flex;gap:8px}
+.group .line>span>button{padding:8px 10px}

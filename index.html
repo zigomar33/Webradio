@@ -23,7 +23,7 @@
     </select>
   </form>
   <div class="chips" id="chips"></div>
-  <div class="seg" id="segSongs" hidden><button id="tabLike" type="button">Aimés</button><button id="tabHist" type="button">Historique</button></div>
+  <div class="seg" id="segSongs" hidden><button id="tabAll" type="button">Tous</button><button id="tabLike" type="button">Aimés</button></div>
 </header>
 <main>
 <div id="settings" hidden>
@@ -50,11 +50,23 @@
     <div class="line">Cette session <b id="dataSession">0 Mo</b></div>
     <div class="line">Aujourd’hui <b id="dataDay">0 Mo</b></div>
     <div class="line">Ce mois-ci <b id="dataMonth">0 Mo</b></div>
+    <label>Économie de données <select id="eco"><option value="off">non</option><option value="on">oui</option></select></label>
+    <label>Alerte par mois <select id="cap"><option value="0">aucune</option><option value="500">500 Mo</option><option value="1000">1 Go</option><option value="2000">2 Go</option><option value="5000">5 Go</option></select></label>
   </details>
+  <details class="group fold"><summary>Statistiques d’écoute</summary>
+    <div id="topRadios"></div><div id="topArtists"></div>
+    <div class="line"><button id="resetStats" type="button">Remettre à zéro</button></div>
+  </details>
+  <div class="group">
+    <div class="line">Sauvegarde <span><button id="backup" type="button">Enregistrer</button> <button id="restore" type="button">Restaurer</button></span></div>
+    <input id="restoreFile" type="file" accept=".json,application/json" hidden>
+  </div>
   <div class="group" id="upgradeBox" hidden><button id="upgrade" type="button">Mettre à jour l’appli</button></div>
-  <p class="version">Version 2.7</p>
+  <p class="version">Version 2.8</p>
   <details class="group fold help"><summary>Aide</summary>
     <details><summary>Gestes</summary><p>Appui long sur une tuile : favori, ordre, refuge. Sur le petit lecteur, glisse vers le haut pour l’agrandir, sur les côtés pour changer de radio. Vers le bas pour refermer le grand lecteur.</p></details>
+    <details><summary>Économie de données</summary><p>Elle utilise un flux plus léger sur les radios de Radio France et Radio Paradise. Les autres ne changent pas. L’alerte compte toute l’écoute, Wi-Fi compris.</p></details>
+    <details><summary>Sauvegarde</summary><p>Enregistre favoris, titres et réglages dans un fichier, à garder hors de l’appli. « Restaurer » les remet en place.</p></details>
     <details><summary>La radio refuge</summary><p>C’est la station écoutée pendant les pubs des autres. FIP est choisie au départ. Pour la changer, touche ⋯ à côté d’une radio.</p></details>
     <details><summary>Le bouton « Pub ! »</summary><p>Il apparaît seulement sur les radios avec publicité. Il coupe la radio en cours, joue la radio refuge, puis revient tout seul après la durée réglée ci-dessus. « Revenir » permet de revenir avant.</p></details>
     <details><summary>Après un appel</summary><p>Si le téléphone a coupé la radio, elle reprend quand tu reviens dans l’appli, dans la demi-heure. Elle ne repart pas si c’est toi qui as mis pause.</p></details>
@@ -96,7 +108,7 @@
   <div id="carList"></div>
 </div>
 
-<div id="sheet" hidden><div>
+<div id="sheet" class="sheet" hidden><div>
   <b id="sheetName"></b>
   <button id="sheetPlay" type="button">Écouter</button>
   <button id="sheetRef" type="button"></button>
@@ -106,6 +118,14 @@
   <button id="sheetForget" type="button">Retirer des récentes</button>
   <button id="sheetClose" type="button">Annuler</button>
 </div></div>
+
+<div id="songSheet" class="sheet" hidden><div>
+  <b id="songName"></b>
+  <div id="services"></div>
+  <button id="songClose" type="button">Annuler</button>
+</div></div>
+
+<button id="toast" type="button" role="alert" hidden></button>
 
 <div id="player">
   <div class="main">

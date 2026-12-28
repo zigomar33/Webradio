@@ -3,7 +3,10 @@
 let view = 'sel';
 let results = [], genre = '', searchRequest = 0, typing = null;
 let likes = store.get('likes', []), hist = store.get('hist', []);
-const TITLES = {sel:'Radios', res:'Radios', like:'Titres', hist:'Titres', set:'Réglages'};
+let onlyLiked = false;
+// historique et titres aimés réunis, les plus récents d'abord
+const allSongs = () => [...hist, ...likes].filter((s, i, all) => all.findIndex(o => o.t === s.t) === i).sort((a, b) => b.at - a.at);
+const TITLES = {sel:'Radios', res:'Radios', songs:'Titres', set:'Réglages'};
 const GENRES = {Jazz:'jazz', Rock:'rock', Info:'news', Classique:'classical', Pop:'pop', Chill:'chillout', 'Hip-hop':'hip hop', Électro:'electronic'};
 const ACCENTS = {Orange:'#e8590c', Bleu:'#2f6fed', Vert:'#1f9d61', Violet:'#8b5cf6', Rose:'#e0447c'};
 
@@ -60,21 +63,19 @@ function addHistory(t, station){
   if (hist[0]?.t === t) return;
   hist = [{t, station, at:Date.now()}, ...hist].slice(0, 100);
   store.set('hist', hist);
-  if (view === 'hist') render();
+  countArtist(t);
+  if (view === 'songs') render();
 }
 function songCard(s){
   const info = el('div', {className:'info'}, el('b', {textContent:s.t}),
     el('small', {textContent:`${s.station} · ${new Date(s.at).toLocaleString('fr-FR', {dateStyle:'short', timeStyle:'short'})}`}));
-  const find = el('a', {innerHTML:ico('search'), title:'Chercher sur YouTube', target:'_blank', rel:'noopener',
-    href:'https://www.youtube.com/results?search_query=' + encodeURIComponent(s.t)});
-  const action = view === 'like'
-    ? button({innerHTML:ico('trash'), title:'Retirer de la liste'}, () => like(s.t))
-    : button({innerHTML:ico('heart'), title:'Aimer', className:liked(s.t) ? 'on' : ''}, () => like(s.t, s.station));
-  return el('li', {}, info, find, action);
+  const find = button({innerHTML:ico('search'), title:'Ouvrir dans…'}, () => songMenu(s.t));
+  const heart = button({innerHTML:ico('heart'), title:liked(s.t) ? 'Ne plus aimer' : 'Aimer', className:liked(s.t) ? 'on' : ''}, () => like(s.t, s.station));
+  return el('li', {}, info, find, heart);
 }
 
 function render(){
-  const radios = view === 'sel' || view === 'res', songs = view === 'like' || view === 'hist';
+  const radios = view === 'sel' || view === 'res', songs = view === 'songs';
   text('pageTitle', TITLES[view]);
   $('search').hidden = $('chips').hidden = !radios;
   $('home').hidden = $('selTitle').hidden = view !== 'sel';
@@ -82,15 +83,15 @@ function render(){
   $('settings').hidden = view !== 'set';
   $('list').hidden = view === 'set';
   if (view !== 'sel') $('add').hidden = true;
-  $('clear').hidden = view !== 'hist' || !hist.length;
-  for (const [id, on] of Object.entries({tabLike:view === 'like',
-      tabHist:view === 'hist', navRadios:radios, navSongs:songs, navSet:view === 'set'}))
+  $('clear').hidden = !songs || onlyLiked || !hist.length;
+  for (const [id, on] of Object.entries({tabAll:!onlyLiked, tabLike:onlyLiked,
+      navRadios:radios, navSongs:songs, navSet:view === 'set'}))
     $(id).classList.toggle('on', on);
   renderChips(); renderTiles();
   if (view !== 'set') {
-    const items = {sel:PRESETS, res:results, like:likes, hist}[view];
+    const items = {sel:PRESETS, res:results, songs:songs ? (onlyLiked ? likes : allSongs()) : []}[view];
     const empty = {sel:'', res:'Aucune radio trouvée.',
-      like:'Aucun titre : touche le cœur pendant un morceau.', hist:'Aucun titre entendu pour l’instant.'};
+      songs:onlyLiked ? 'Aucun titre aimé : touche le cœur pendant un morceau.' : 'Aucun titre entendu pour l’instant.'};
     message(items.length ? '' : empty[view]);
     const cards = items.map(songs ? songCard : stationCard);
     if (view === 'sel') cards.splice(PRESETS.findIndex(s => s.intl), 0, el('li', {className:'sep', textContent:'International'}));
@@ -145,7 +146,7 @@ async function search(){
 }
 
 function go(next){
-  if (next === 'set') checkUpdate();
+  if (next === 'set') { checkUpdate(); showStats(); }
   view = next; message(''); scrollTo(0, 0); render();
 }
 
@@ -228,6 +229,16 @@ function menu(s){
   openLayer('sheet');
 }
 
+const SERVICES = {'YouTube':'https://www.youtube.com/results?search_query=', 'YouTube Music':'https://music.youtube.com/search?q=',
+  'Spotify':'https://open.spotify.com/search/', 'Deezer':'https://www.deezer.com/search/'};
+function songMenu(title){
+  text('songName', title);
+  $('services').replaceChildren(...Object.entries(SERVICES).map(([name, url]) => el('a', {textContent:name,
+    href:url + encodeURIComponent(title), target:'_blank', rel:'noopener', onclick:() => setTimeout(() => closeLayer('songSheet'))})));
+  openLayer('songSheet');
+}
+$('songSheet').onclick = e => { if (e.target === $('songSheet') || e.target.id === 'songClose') closeLayer('songSheet'); };
+
 /* fenêtres par-dessus : le bouton « retour » du téléphone les ferme */
 const layers = [];
 let ignoreBack = 0;
@@ -289,6 +300,49 @@ function showUsage(){
   text('dataDay', size(usage[today()] || 0));
   text('dataMonth', size(Object.entries(usage).reduce((t, [d, mb]) => d.startsWith(month) ? t + mb : t, 0)));
   if (!$('full').hidden) paint();
+}
+
+/* alerte : une seule fois par mois et par seuil */
+function checkCap(){
+  const cap = +$('cap').value, month = today().slice(0, 7);
+  const used = Object.entries(usage).reduce((t, [d, mb]) => d.startsWith(month) ? t + mb : t, 0);
+  if (!cap || used < cap || store.get('alerted', '') === `${month}/${cap}`) return;
+  store.set('alerted', `${month}/${cap}`);
+  toast(`Plus de ${size(cap)} écoutés ce mois-ci`);
+}
+const toast = value => { $('toast').textContent = value; $('toast').hidden = false; };
+const duration = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}` : `${Math.max(1, Math.round(s / 60))} min`;
+function showStats(){
+  for (const [id, data, format] of [['topRadios', stats.radios, duration], ['topArtists', stats.artists, n => `${n} fois`]]) {
+    const top = Object.entries(data).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    $(id).replaceChildren(...(top.length ? top.map(([name, v]) => el('div', {className:'line'}, el('span', {textContent:name}), el('b', {textContent:format(v)})))
+      : [el('div', {className:'line', textContent:'Rien pour l’instant'})]));
+  }
+}
+
+/* sauvegarde : un fichier avec tout ce qui est à toi */
+const SAVED = ['favs','recents','refuge','last','fixes','likes','hist','usage','stats','accent','theme','textsize','delay','preroll','eco','cap'];
+async function backup(){
+  const data = Object.fromEntries(SAVED.map(k => [k, store.get(k, undefined)]).filter(([, v]) => v !== undefined));
+  const file = new File([JSON.stringify({app:'webradio', data})], `webradio-${today()}.json`, {type:'application/json'});
+  // sur téléphone : menu de partage ; sinon : téléchargement
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare?.({files:[file]})) {
+    try { return await navigator.share({files:[file]}); }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const link = el('a', {href:URL.createObjectURL(file), download:file.name});
+  link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+async function restore(){
+  const file = $('restoreFile').files[0];
+  $('restoreFile').value = '';
+  if (!file) return;
+  let saved;
+  try { saved = JSON.parse(await file.text()); } catch {}
+  if (saved?.app !== 'webradio' || !Array.isArray(saved.data?.favs ?? [])) return toast('Ce fichier n’est pas une sauvegarde de l’appli');
+  if (!confirm('Remplacer tes favoris, titres et réglages par ceux du fichier ?')) return;
+  for (const k of SAVED) if (k in saved.data) store.set(k, saved.data[k]);
+  location.reload();
 }
 
 let accent = store.get('accent', 'Orange');
@@ -364,10 +418,12 @@ const clicks = {
   prev:() => zap(-1), carPrev:() => zap(-1), next:() => zap(1), carNext:() => zap(1), cast,
   love:() => song && like(song, onAir().name), fLove:() => song && like(song, onAir().name),
   navRadios:() => { $('q').value = genre = ''; go('sel'); },
-  filter:() => { $('country').hidden = !$('country').hidden; }, navSongs:() => go('like'), navSet:() => go('set'),
-  tabLike:() => go('like'), tabHist:() => go('hist'),
+  filter:() => { $('country').hidden = !$('country').hidden; }, navSongs:() => go('songs'), navSet:() => go('set'),
+  tabAll:() => { onlyLiked = false; render(); }, tabLike:() => { onlyLiked = true; render(); },
   clear:() => { hist = []; store.set('hist', hist); render(); },
-  upgrade,
+  upgrade, backup, restore:() => $('restoreFile').click(),
+  resetStats:() => { stats = {radios:{}, artists:{}}; store.set('stats', stats); showStats(); },
+  toast:() => { $('toast').hidden = true; },
   openFull, fClose:() => closeLayer('full'),
   fSleep:() => { const steps = [0, 15, 30, 60]; setSleep(steps[(steps.indexOf(+$('sleep').value) + 1) % steps.length]); paint(); },
   carOpen:() => { openLayer('car'); carKey = ''; paint(); keepAwake(); },
@@ -397,6 +453,14 @@ const applySize = () => { document.documentElement.style.fontSize = $('textsize'
 $('textsize').value = store.get('textsize', '100');
 $('textsize').onchange = () => { store.set('textsize', $('textsize').value); applySize(); };
 applySize();
+$('restoreFile').onchange = restore;
+$('cap').value = store.get('cap', '0');
+$('cap').onchange = () => { store.set('cap', $('cap').value); checkCap(); };
+$('eco').value = store.get('eco', 'off');
+$('eco').onchange = () => {
+  store.set('eco', $('eco').value); eco = $('eco').value === 'on'; noLow.clear();
+  if (main.station && playing() && !auxRole) load(main, main.station, false);
+};
 $('theme').value = store.get('theme', 'auto');
 $('theme').onchange = () => { store.set('theme', $('theme').value); applyTheme(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('car').hidden) keepAwake(); });
