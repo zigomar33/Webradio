@@ -1,9 +1,9 @@
 // Affichage et interactions
 'use strict';
 let view = 'sel';
-let results = [], genre = '', sorting = false, searchRequest = 0, typing = null;
+let results = [], genre = '', searchRequest = 0, typing = null;
 let likes = store.get('likes', []), hist = store.get('hist', []);
-const TITLES = {sel:'Radios', res:'Radios', fav:'Favoris', like:'Titres', hist:'Titres', set:'Réglages'};
+const TITLES = {sel:'Radios', res:'Radios', like:'Titres', hist:'Titres', set:'Réglages'};
 const GENRES = {Jazz:'jazz', Rock:'rock', Info:'news', Classique:'classical', Pop:'pop', Chill:'chillout', 'Hip-hop':'hip hop', Électro:'electronic'};
 const ACCENTS = {Orange:'#e8590c', Bleu:'#2f6fed', Vert:'#1f9d61', Violet:'#8b5cf6', Rose:'#e0447c'};
 
@@ -32,23 +32,20 @@ function toggleFav(s){
     ? favs.filter(f => f.stationuuid !== s.stationuuid) : [...favs, slim(s)];
   store.set('favs', favs); render();
 }
-function move(i, d){
-  const j = i + d;
-  if (j < 0 || j >= favs.length) return;
+function move(s, d){
+  const i = favs.findIndex(f => f.stationuuid === s.stationuuid), j = i + d;
+  if (i < 0 || j < 0 || j >= favs.length) return;
   [favs[i], favs[j]] = [favs[j], favs[i]];
   store.set('favs', favs); render();
 }
 
-function stationCard(s, i){
+function stationCard(s){
   const details = [s.tags?.split(',').slice(0, 3).join(', '), s.codec, s.bitrate ? s.bitrate + ' kb/s' : ''].filter(Boolean).join(' · ');
   const info = button({className:'info'}, () => play(s));
   info.append(el('b', {textContent:s.name}),
     el('small', {textContent:(refuge?.stationuuid === s.stationuuid ? 'Refuge · ' : '') + details}));
-  const actions = view === 'fav' && sorting
-    ? [button({innerHTML:ico('up'), title:'Monter'}, () => move(i, -1)),
-       button({innerHTML:ico('down'), title:'Descendre'}, () => move(i, 1))]
-    : [button({innerHTML:ico('star'), title:'Favori', className:favs.some(f => f.stationuuid === s.stationuuid) ? 'on' : ''}, () => toggleFav(s)),
-       button({innerHTML:ico('more'), title:'Options'}, () => menu(s))];
+  const actions = [button({innerHTML:ico('star'), title:'Favori', className:favs.some(f => f.stationuuid === s.stationuuid) ? 'on' : ''}, () => toggleFav(s)),
+    button({innerHTML:ico('more'), title:'Options'}, () => menu(s))];
   const card = el('li', {}, picture(logoOf(s), s.name), info, ...actions);
   card.dataset.id = s.stationuuid;
   return card;
@@ -80,22 +77,19 @@ function render(){
   const radios = view === 'sel' || view === 'res', songs = view === 'like' || view === 'hist';
   text('pageTitle', TITLES[view]);
   $('search').hidden = $('chips').hidden = !radios;
-  $('home').hidden = view !== 'sel' || !(favs.length || recents.length);
-  $('selTitle').hidden = view !== 'sel' || $('home').hidden;
+  $('home').hidden = $('selTitle').hidden = view !== 'sel';
   $('segSongs').hidden = !songs;
   $('settings').hidden = view !== 'set';
   $('list').hidden = view === 'set';
-  $('add').hidden = view !== 'fav';
-  $('sort').hidden = view !== 'fav' || favs.length < 2;
-  $('sort').textContent = sorting ? 'Terminé' : 'Changer l’ordre';
+  if (view !== 'sel') $('add').hidden = true;
   $('clear').hidden = view !== 'hist' || !hist.length;
   for (const [id, on] of Object.entries({tabLike:view === 'like',
-      tabHist:view === 'hist', navRadios:radios, tabFav:view === 'fav', navSongs:songs, navSet:view === 'set'}))
+      tabHist:view === 'hist', navRadios:radios, navSongs:songs, navSet:view === 'set'}))
     $(id).classList.toggle('on', on);
   renderChips(); renderTiles();
   if (view !== 'set') {
-    const items = {sel:PRESETS, res:results, fav:favs, like:likes, hist}[view];
-    const empty = {sel:'', res:'Aucune radio trouvée.', fav:'Aucun favori : touche l’étoile à côté d’une radio.',
+    const items = {sel:PRESETS, res:results, like:likes, hist}[view];
+    const empty = {sel:'', res:'Aucune radio trouvée.',
       like:'Aucun titre : touche le cœur pendant un morceau.', hist:'Aucun titre entendu pour l’instant.'};
     message(items.length ? '' : empty[view]);
     const cards = items.map(songs ? songCard : stationCard);
@@ -119,11 +113,13 @@ function renderTiles(){
   const isFav = s => favs.some(f => f.stationuuid === s.stationuuid);
   $('tiles').replaceChildren(...[...favs, ...recents.filter(s => !isFav(s))].map(s => {
     const tile = button({className:'tile'}, () => play(s));
+    longPress(tile, () => menu(s));
     tile.append(picture(logoOf(s), s.name), el('span', {textContent:s.name}));
     if (isFav(s)) tile.insertAdjacentHTML('beforeend', ico('star', 'mark'));
     tile.dataset.id = s.stationuuid;
     return tile;
-  }));
+  }), button({className:'tile addTile', innerHTML:'<span class="ph">+</span><span>Ajouter</span>'},
+    () => { $('add').hidden = !$('add').hidden; if (!$('add').hidden) $('addName').focus(); }));
 }
 
 async function search(){
@@ -150,7 +146,7 @@ async function search(){
 
 function go(next){
   if (next === 'set') checkUpdate();
-  view = next; sorting = false; message(''); scrollTo(0, 0); render();
+  view = next; message(''); scrollTo(0, 0); render();
 }
 
 /* lecteurs : barre, plein écran, mode voiture */
@@ -179,11 +175,16 @@ function paintFull(station){
     const name = station?.name ?? 'Radio';
     $('art').replaceChildren(songArt ? picture(songArt, name, 'jacket') : picture(logoOf(station), name));
     $('art').dataset.id = key;
+    const src = songArt || logoOf(station);
+    $('backdrop').style.backgroundImage = src.startsWith('https://') ? `url(${JSON.stringify(src)})` : '';
+    $('full').style.setProperty('--h', $('art').querySelector('.ph')?.style.getPropertyValue('--h')
+      || badge(name).style.getPropertyValue('--h'));
   }
   text('fName', station?.name ?? 'Choisis une radio');
   text('fSong', song); text('fStatus', status);
   text('fData', session ? `Session : environ ${size(session)}` : '');
   text('fPubText', ad ? 'Revenir' : 'Pub !');
+  text('fSleepText', $('left').textContent || 'Minuterie');
   $('fLove').disabled = !song;
   $('fLove').classList.toggle('liked', !!song && liked(song));
 }
@@ -203,15 +204,80 @@ function paintCar(station){
 }
 
 /* menu d'une radio */
+let sheetPressed = false;
+$('sheet').addEventListener('pointerdown', () => { sheetPressed = true; });
+$('sheet').addEventListener('click', e => { if (!sheetPressed && e.detail) e.stopPropagation(); }, true);
 function menu(s){
-  const isRefuge = refuge?.stationuuid === s.stationuuid;
-  text('sheetName', s.name);
-  $('sheetPlay').onclick = () => { $('sheet').hidden = true; play(s); };
-  text('sheetRef', isRefuge ? 'Ne plus utiliser comme refuge' : 'Refuge pendant les pubs');
-  $('sheetRef').onclick = () => {
-    refuge = isRefuge ? null : slim(s); store.set('refuge', refuge); $('sheet').hidden = true; render();
+  const same = f => f.stationuuid === s.stationuuid;
+  const isRefuge = !!refuge && same(refuge), i = favs.findIndex(same);
+  const item = (id, show, action) => {
+    $(id).hidden = !show;
+    $(id).onclick = () => { closeLayer('sheet'); action(); };
   };
-  $('sheet').hidden = false;
+  text('sheetName', s.name);
+  item('sheetPlay', true, () => play(s));
+  text('sheetRef', isRefuge ? 'Ne plus utiliser comme refuge' : 'Refuge pendant les pubs');
+  item('sheetRef', true, () => { refuge = isRefuge ? null : slim(s); store.set('refuge', refuge); render(); });
+  text('sheetFav', i < 0 ? 'Ajouter aux favoris' : 'Retirer des favoris');
+  item('sheetFav', true, () => toggleFav(s));
+  item('sheetUp', view === 'sel' && i > 0, () => move(s, -1));
+  item('sheetDown', view === 'sel' && i >= 0 && i < favs.length - 1, () => move(s, 1));
+  item('sheetForget', view === 'sel' && i < 0 && recents.some(same),
+    () => { recents = recents.filter(f => !same(f)); store.set('recents', recents); render(); });
+  sheetPressed = false;
+  openLayer('sheet');
+}
+
+/* fenêtres par-dessus : le bouton « retour » du téléphone les ferme */
+const layers = [];
+let ignoreBack = 0;
+function hideLayer(id){
+  $(id).hidden = true;
+  if (id === 'car') wakeLock?.release().catch(() => {});
+}
+function openLayer(id){
+  if (!$(id).hidden) return;
+  $(id).hidden = false; layers.push(id); history.pushState(null, '');
+}
+function closeLayer(id){
+  if (!layers.includes(id)) return;
+  layers.splice(layers.indexOf(id), 1); hideLayer(id);
+  ignoreBack++; history.back();
+}
+addEventListener('popstate', () => {
+  if (ignoreBack) return ignoreBack--;
+  const id = layers.pop();
+  if (id) hideLayer(id);
+});
+
+/* gestes */
+function longPress(node, action){
+  let timer = 0, x = 0, y = 0, done = false;
+  const cancel = () => clearTimeout(timer);
+  const fire = () => { cancel(); if (!done) { done = true; action(); } };
+  node.addEventListener('pointerdown', e => { done = false; x = e.clientX; y = e.clientY; timer = setTimeout(fire, 500); });
+  node.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cancel(); });
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) node.addEventListener(type, cancel);
+  node.addEventListener('contextmenu', e => { e.preventDefault(); fire(); });
+  node.addEventListener('click', e => { if (done) { e.stopImmediatePropagation(); e.preventDefault(); done = false; } }, true);
+}
+function swipe(node, moves){
+  let start = null, swiped = false;
+  node.addEventListener('pointerdown', e => {
+    start = {x:e.clientX, y:e.clientY, top:node.scrollTop}; swiped = false;
+    addEventListener('pointerup', end, {once:true});
+  });
+  node.addEventListener('pointercancel', () => { start = null; });
+  function end(e){
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const way = Math.abs(dx) > Math.abs(dy) ? (Math.abs(dx) > 60 && (dx < 0 ? 'left' : 'right'))
+      : (Math.abs(dy) > 45 && (dy < 0 ? 'up' : 'down'));
+    const action = way && moves[way];
+    if (action && !(way === 'down' && start.top > 0)) { swiped = true; action(); }
+    start = null;
+  }
+  node.addEventListener('click', e => { if (swiped) { e.stopPropagation(); e.preventDefault(); swiped = false; } }, true);
 }
 
 /* réglages */
@@ -292,23 +358,25 @@ async function keepAwake(){ try { wakeLock = await navigator.wakeLock?.request('
 document.querySelectorAll('[data-ico]').forEach(e => e.insertAdjacentHTML('afterbegin', ico(e.dataset.ico)));
 for (const id of ['toggle', 'fPlay', 'carPlay']) $(id).innerHTML = ico('play', 'i-play') + ico('pause', 'i-pause');
 
+function openFull(){ openLayer('full'); $('art').dataset.id = ''; paint(); }
 const clicks = {
   toggle, fPlay:toggle, carPlay:toggle, pub:pubButton, fPub:pubButton, carPub:pubButton,
   prev:() => zap(-1), carPrev:() => zap(-1), next:() => zap(1), carNext:() => zap(1), cast,
   love:() => song && like(song, onAir().name), fLove:() => song && like(song, onAir().name),
   navRadios:() => { $('q').value = genre = ''; go('sel'); },
-  filter:() => { $('country').hidden = !$('country').hidden; }, tabFav:() => go('fav'), navSongs:() => go('like'), navSet:() => go('set'),
+  filter:() => { $('country').hidden = !$('country').hidden; }, navSongs:() => go('like'), navSet:() => go('set'),
   tabLike:() => go('like'), tabHist:() => go('hist'),
-  sort:() => { sorting = !sorting; render(); },
   clear:() => { hist = []; store.set('hist', hist); render(); },
   upgrade,
-  openFull:() => { $('full').hidden = false; $('art').dataset.id = ''; paint(); },
-  fClose:() => { $('full').hidden = true; },
-  carOpen:() => { $('car').hidden = false; carKey = ''; paint(); keepAwake(); },
-  carClose:() => { $('car').hidden = true; wakeLock?.release().catch(() => {}); }
+  openFull, fClose:() => closeLayer('full'),
+  fSleep:() => { const steps = [0, 15, 30, 60]; setSleep(steps[(steps.indexOf(+$('sleep').value) + 1) % steps.length]); paint(); },
+  carOpen:() => { openLayer('car'); carKey = ''; paint(); keepAwake(); },
+  carClose:() => closeLayer('car')
 };
 for (const [id, action] of Object.entries(clicks)) $(id).onclick = () => action();
-$('sheet').onclick = e => { if (e.target === $('sheet') || e.target.id === 'sheetClose') $('sheet').hidden = true; };
+$('sheet').onclick = e => { if (e.target === $('sheet') || e.target.id === 'sheetClose') closeLayer('sheet'); };
+swipe(document.querySelector('.main'), {up:openFull, left:() => zap(1), right:() => zap(-1)});
+swipe($('full'), {down:() => closeLayer('full')});
 function typed(){
   clearTimeout(typing);
   genre = '';
@@ -325,6 +393,10 @@ for (const id of ['delay', 'preroll']) {
   $(id).value = store.get(id, $(id).value);
   $(id).onchange = () => store.set(id, $(id).value);
 }
+const applySize = () => { document.documentElement.style.fontSize = $('textsize').value + '%'; };
+$('textsize').value = store.get('textsize', '100');
+$('textsize').onchange = () => { store.set('textsize', $('textsize').value); applySize(); };
+applySize();
 $('theme').value = store.get('theme', 'auto');
 $('theme').onchange = () => { store.set('theme', $('theme').value); applyTheme(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('car').hidden) keepAwake(); });

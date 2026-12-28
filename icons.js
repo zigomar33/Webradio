@@ -1,5 +1,6 @@
 // icônes dessinées, identiques sur tous les appareils
 const PATHS = {
+  moon:'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
   play:'M8 5v14l11-7z', pause:'M6 5h4v14H6zm8 0h4v14h-4z', prev:'M6 5h2v14H6zm3 7 10-7v14z', next:'M16 5h2v14h-2zM5 5l10 7-10 7z',
   radio:'M3 9h18v11H3zm4 0 11-6M8 14.5a1.8 1.8 0 1 0 .01 0M14 13h4M14 17h4',
   star:'m12 3 2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.5l6.3-.7z',

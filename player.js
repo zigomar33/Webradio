@@ -203,7 +203,7 @@ function sleepTick(){
     if (s <= 30) main.audio.volume = aux.audio.volume = volume() * s / 30;
     text = `Arrêt dans ${Math.ceil(s / 60)} min`;
   }
-  if ($('left').textContent !== text) $('left').textContent = text;
+  if ($('left').textContent !== text) { $('left').textContent = text; paint(); }
 }
 
 /* consommation estimée d'après le débit et le temps d'écoute */
